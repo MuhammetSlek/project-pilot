@@ -19,6 +19,7 @@ Built as the final project for the Impact Week full-stack developer bootcamp.
 - [Team](#team)
 - [Workflow](#workflow)
 - [Roadmap](#roadmap)
+- [Documentation](#documentation)
 
 ---
 
@@ -253,6 +254,14 @@ The browser never sees it. If the API is unavailable, the user can still add tas
 - [ ] Testing
 - [ ] Presentation preparation
 
+## Documentation
+
+- [`docs/api-usage.md`](docs/api-usage.md) — API contract and usage manual for the frontend.
+- [`docs/frontend-backend-etiquette.md`](docs/frontend-backend-etiquette.md) — how the two sides
+  collaborate, change the contract and debug together.
+- [`docs/wireframes`](docs/wireframes) — UI wireframes and design notes.
+
 ---
 
-Wireframes and design notes live in [`docs/wireframes`](docs/wireframes).
+Keep these documents in sync with the code. A change that affects the API should update
+`docs/api-usage.md` in the same pull request.
