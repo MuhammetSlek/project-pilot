@@ -55,7 +55,7 @@ These can be reconsidered only once the core application is fully functional and
 | Backend | Node.js + Express 5 |
 | Database | MongoDB Atlas + Mongoose 9 |
 | AI | OpenAI API (server-side only) |
-| Auth | JWT (planned) |
+| Auth | JWT (backend implemented) |
 | Tooling | npm, ESLint, Prettier |
 
 The project follows the structure and development setup of the
@@ -69,13 +69,17 @@ project-pilot/
 ├── backend/                     # Express API
 │   ├── controllers/             # Route handlers and business logic
 │   │   ├── aiController.js
+│   │   ├── authController.js
 │   │   └── projectController.js
-│   ├── middleware/              # Error handling (auth middleware to come)
+│   ├── middleware/              # Auth and error handling
+│   │   ├── authMiddleware.js
 │   │   └── errorMiddleware.js
 │   ├── models/                  # Mongoose schemas
-│   │   └── projectModel.js
+│   │   ├── projectModel.js
+│   │   └── userModel.js
 │   ├── routes/                  # API route definitions
 │   │   ├── ai.js
+│   │   ├── auth.js
 │   │   └── projects.js
 │   ├── services/                # AI providers and external integrations
 │   │   ├── aiService.js         # Picks mock or OpenAI
@@ -142,8 +146,8 @@ On Windows PowerShell:
 Copy-Item backend/.env.example backend/.env
 ```
 
-Fill in `backend/.env` with your MongoDB Atlas connection string and OpenAI API key. Never commit
-`.env` — it is ignored by Git, and the key must stay on the server.
+Fill in `backend/.env` with your MongoDB Atlas connection string, OpenAI API key and a long random
+`JWT_SECRET`. Never commit `.env` — it is ignored by Git, and the secrets must stay on the server.
 
 ### Running the backend
 
@@ -176,13 +180,19 @@ Open http://localhost:3000. Keep both terminals running: Vite forwards every req
 | `OPENAI_API_KEY` | `backend/.env` | Server-side OpenAI key, never exposed to the browser |
 | `OPENAI_MODEL` | `backend/.env` | Model used for task generation (default `gpt-4o-mini`) |
 | `MOCK_AI` | `backend/.env` | `true` returns canned task suggestions without calling OpenAI (development only) |
+| `JWT_SECRET` | `backend/.env` | Long random string used to sign auth tokens |
+| `JWT_EXPIRES_IN` | `backend/.env` | Token lifetime (default `7d`) |
 
 ## API Reference
 
-All routes are prefixed with `/api`.
+All routes are prefixed with `/api`. Everything except `/auth/register`, `/auth/login` and
+`/health` requires `Authorization: Bearer <token>`.
 
 | Method | Route | Description |
 | --- | --- | --- |
+| `POST` | `/auth/register` | Create an account, returns a JWT |
+| `POST` | `/auth/login` | Log in, returns a JWT |
+| `GET` | `/auth/me` | Current user (protected) |
 | `GET` | `/health` | Health check |
 | `GET` | `/projects` | List all projects |
 | `POST` | `/projects` | Create a project with optional tasks |
@@ -254,7 +264,7 @@ It is off by default and must be disabled for the final demo.
 - [x] Scaffold the Express API, MongoDB model and project CRUD
 - [x] Add the OpenAI task-generation endpoint
 - [x] Scaffold the React app with routing, context and API client
-- [ ] Authentication (register / login with JWT)
+- [x] Authentication API (register / login / me with JWT)
 - [ ] Wire the frontend to authentication
 - [ ] Product backlog and user stories in GitHub Projects
 - [ ] Sprint 1 goal and sprint backlog

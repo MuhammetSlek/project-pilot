@@ -4,11 +4,17 @@ const mongoose = require('mongoose');
 
 const projectsRoutes = require('./routes/projects');
 const aiRoutes = require('./routes/ai');
+const authRoutes = require('./routes/auth');
 const { isMockMode } = require('./services/aiService');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
 const port = process.env.PORT || 4000;
+
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET is missing. Add it to backend/.env (see .env.example).');
+  process.exit(1);
+}
 
 // Middleware to parse JSON requests
 app.use(express.json());
@@ -25,6 +31,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Routes
+app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectsRoutes);
 app.use('/api/ai', aiRoutes);
 

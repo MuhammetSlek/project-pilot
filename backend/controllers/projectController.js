@@ -6,7 +6,7 @@ const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 // GET /api/projects
 const getProjects = async (req, res, next) => {
   try {
-    const projects = await Project.find({}).sort({ createdAt: -1 });
+    const projects = await Project.find({ user: req.user._id }).sort({ createdAt: -1 });
     res.status(200).json(projects);
   } catch (error) {
     next(error);
@@ -20,7 +20,7 @@ const getProject = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid project id' });
     }
 
-    const project = await Project.findById(req.params.id);
+    const project = await Project.findOne({ _id: req.params.id, user: req.user._id });
 
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });
@@ -42,6 +42,7 @@ const createProject = async (req, res, next) => {
     }
 
     const project = await Project.create({
+      user: req.user._id,
       name: name.trim(),
       description: (description || '').trim(),
       tasks: tasks
@@ -76,8 +77,8 @@ const updateProject = async (req, res, next) => {
       updates.description = req.body.description.trim();
     }
 
-    const project = await Project.findByIdAndUpdate(
-      req.params.id,
+    const project = await Project.findOneAndUpdate(
+      { _id: req.params.id, user: req.user._id },
       { $set: updates },
       { new: true, runValidators: true },
     );
@@ -99,7 +100,10 @@ const deleteProject = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid project id' });
     }
 
-    const project = await Project.findByIdAndDelete(req.params.id);
+    const project = await Project.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user._id,
+    });
 
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });
@@ -121,7 +125,7 @@ const addTask = async (req, res, next) => {
       return res.status(400).json({ error: 'Task name is required' });
     }
 
-    const project = await Project.findById(req.params.id);
+    const project = await Project.findOne({ _id: req.params.id, user: req.user._id });
 
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });
@@ -143,7 +147,7 @@ const updateTask = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid project or task id' });
     }
 
-    const project = await Project.findById(req.params.id);
+    const project = await Project.findOne({ _id: req.params.id, user: req.user._id });
 
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });
@@ -180,7 +184,7 @@ const deleteTask = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid project or task id' });
     }
 
-    const project = await Project.findById(req.params.id);
+    const project = await Project.findOne({ _id: req.params.id, user: req.user._id });
 
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });

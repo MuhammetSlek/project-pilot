@@ -10,6 +10,10 @@ const {
   updateTask,
   deleteTask,
 } = require('../controllers/projectController');
+const { requireAuth } = require('../middleware/authMiddleware');
+
+// Every project route belongs to the signed-in user.
+router.use(requireAuth);
 
 router.get('/', getProjects);
 router.post('/', createProject);

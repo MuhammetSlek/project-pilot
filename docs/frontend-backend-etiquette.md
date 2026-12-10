@@ -103,18 +103,22 @@ Frontend guarantees:
 
 ---
 
-## 6. Auth (planned) — agree before building
+## 6. Auth — how it works
 
-When JWT auth lands:
+The backend side is live: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`,
+bcrypt-hashed passwords and a JWT signed with `JWT_SECRET`.
 
-- Login/register return a token; the frontend stores it and sends
-  `Authorization: Bearer <token>` on every request.
-- `401` → token missing/expired → redirect to login.
+- Register/login return `{ token, user }`; the frontend stores the token and sends
+  `Authorization: Bearer <token>` on every project and AI request.
+- `401` → token missing/expired → clear it and redirect to login.
 - `403` → authenticated but not allowed → show a message, do not log out.
-- Protected routes are decided together and listed in `api-usage.md`.
+- Public endpoints: `/api/auth/register`, `/api/auth/login`, `/api/health`.
+- Projects belong to their owner; another user's project returns `404`, not `403`.
 - The backend owns token creation and verification; the frontend never invents or edits claims.
 
-Both sides confirm the storage choice (memory vs `localStorage`) before implementing.
+Still frontend work: the auth context, wiring the existing Auth page to the endpoints, protected
+routes, and restoring the session on refresh. Both sides confirm the storage choice
+(memory vs `localStorage`) before implementing.
 
 ---
 

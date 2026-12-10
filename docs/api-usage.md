@@ -41,8 +41,8 @@ import { getProjects, createProject, updateTask } from '../services/api';
 - **Errors:** always `{ "error": "message" }`.
 - **Extra fields:** `__v`, `id` and future additions may appear. The frontend must ignore fields it
   does not use.
-- **Auth:** not implemented yet. Every request is treated as the same user. JWT will add
-  `Authorization: Bearer <token>` later.
+- **Auth:** public endpoints are `/auth/register`, `/auth/login` and `/health`. Every other
+  endpoint requires `Authorization: Bearer <token>`.
 - **Progress:** every project response includes a calculated `progress` object. Never compute it
   manually on the frontend.
 
@@ -55,6 +55,7 @@ import { getProjects, createProject, updateTask } from '../services/api';
 ```json
 {
   "_id": "6750f1c2a9b4c3d4e5f60718",
+  "user": "6750f1c2a9b4c3d4e5f60700",
   "name": "My portfolio website",
   "description": "Build a personal portfolio website.",
   "tasks": [
@@ -83,6 +84,68 @@ import { getProjects, createProject, updateTask } from '../services/api';
 ---
 
 ## 4. Endpoints
+
+### Authentication
+
+Public endpoints. `POST /auth/register` creates an account, `POST /auth/login` signs in; both
+return a JWT. `GET /auth/me` returns the current user and needs the token.
+
+#### `POST /api/auth/register`
+
+```json
+{ "email": "you@example.com", "password": "at-least-8-chars" }
+```
+
+**Response `201`:**
+
+```json
+{
+  "token": "eyJhbGciOi...",
+  "user": { "_id": "...", "email": "you@example.com", "createdAt": "2026-12-10T09:00:00.000Z" }
+}
+```
+
+| Status | When |
+| --- | --- |
+| `400` | Invalid email, or password shorter than 8 characters |
+| `409` | Email already registered |
+
+#### `POST /api/auth/login`
+
+Same request body. **Response `200`:** `{ "token": "...", "user": { ... } }`.
+
+| Status | When |
+| --- | --- |
+| `400` | Email or password missing |
+| `401` | Invalid email or password |
+
+#### `GET /api/auth/me`
+
+Requires `Authorization: Bearer <token>`.
+
+**Response `200`:** `{ "user": { "_id", "email", "createdAt" } }`
+
+| Status | When |
+| --- | --- |
+| `401` | Missing, invalid or expired token |
+
+#### Using the token
+
+```js
+const { token } = await request('/auth/login', {
+  method: 'POST',
+  body: JSON.stringify({ email, password }),
+});
+
+fetch('/api/projects', {
+  headers: { Authorization: `Bearer ${token}` },
+});
+```
+
+The token expires after `JWT_EXPIRES_IN` (default 7 days). On a `401`, clear it and send the user
+back to the login screen.
+
+---
 
 ### `GET /api/health`
 
@@ -372,9 +435,10 @@ message such as "Cannot reach the server."
 | `200` | OK | Use the response |
 | `201` | Created | Use the response, then navigate or refresh |
 | `400` | Bad request | Show the `error` message |
-| `401` | Not authenticated *(future)* | Redirect to login |
-| `403` | Forbidden *(future)* | Show "not allowed" |
+| `401` | Not authenticated | Clear the token, redirect to login |
+| `403` | Forbidden | Show "not allowed" |
 | `404` | Not found | Show "not found" or go back |
+| `409` | Conflict | Email already registered |
 | `500` | Server error | Generic message; check backend logs |
 | `502` | Upstream (OpenAI) failed | Let the user continue manually |
 
@@ -401,6 +465,7 @@ Save the collection to the repo later so everyone uses the same requests.
 | HTML page instead of JSON | Wrong URL or proxy missing | Use `/api/...` in the frontend |
 | Empty list | No projects yet, or wrong database | Create one; check `MONGO_URI` |
 | `400` on create | `name` blank/missing | Send a non-empty name |
+| `401` on any request | Missing/expired token | Log in again and resend `Authorization` |
 | `404` on a task | Task/project id typo | Re-fetch the project for current ids |
 | `500` on save | Backend/DB error | Read the backend terminal log |
 | `500` on AI | Missing `OPENAI_API_KEY` | Check `backend/.env` and restart |
@@ -411,8 +476,7 @@ Save the collection to the repo later so everyone uses the same requests.
 
 ## 10. What is not built yet
 
-- Authentication (`/api/auth/register`, `/api/auth/login`) and protected routes.
-- Per-user ownership of projects.
+- Frontend login/register wiring, token storage and protected routes.
 - Pagination, search and filtering.
 - Automated tests.
 
