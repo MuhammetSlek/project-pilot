@@ -1,0 +1,46 @@
+require('dotenv').config();
+const express = require('express');
+const mongoose = require('mongoose');
+
+const projectsRoutes = require('./routes/projects');
+const aiRoutes = require('./routes/ai');
+const { notFound, errorHandler } = require('./middleware/errorMiddleware');
+
+const app = express();
+const port = process.env.PORT || 4000;
+
+// Middleware to parse JSON requests
+app.use(express.json());
+
+// Middleware to log requests
+app.use((req, res, next) => {
+  console.log(`${req.method} ${req.url}`);
+  next();
+});
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+// Routes
+app.use('/api/projects', projectsRoutes);
+app.use('/api/ai', aiRoutes);
+
+// 404 + error handling
+app.use(notFound);
+app.use(errorHandler);
+
+// Connect to MongoDB, then start the server
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log('Connected to MongoDB');
+    app.listen(port, () => {
+      console.log(`Server is running on http://localhost:${port}`);
+    });
+  })
+  .catch((error) => {
+    console.error('Error connecting to MongoDB:', error.message);
+    process.exit(1);
+  });
