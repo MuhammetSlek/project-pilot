@@ -282,7 +282,11 @@ Suggest a starting task list from a project name and description. **Does not sav
 | --- | --- |
 | `400` | Missing/blank project name |
 | `500` | `OPENAI_API_KEY` is not configured |
-| `502` | OpenAI request failed or returned something unusable |
+| `502` | OpenAI failed (no credits, rejected key or bad response); the `error` message is safe to show |
+
+**Mock mode (development):** with `MOCK_AI=true` in `backend/.env`, the endpoint returns a
+deterministic task list without calling OpenAI. The request and response shape are identical, so no
+frontend change is needed. It is off by default and must not be used for the final demo.
 
 **Behaviour:**
 

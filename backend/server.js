@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 
 const projectsRoutes = require('./routes/projects');
 const aiRoutes = require('./routes/ai');
+const { isMockMode } = require('./services/aiService');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -38,6 +39,7 @@ mongoose
     console.log('Connected to MongoDB');
     app.listen(port, () => {
       console.log(`Server is running on http://localhost:${port}`);
+      console.log(`AI mode: ${isMockMode() ? 'mock (no OpenAI calls)' : 'openai'}`);
     });
   })
   .catch((error) => {

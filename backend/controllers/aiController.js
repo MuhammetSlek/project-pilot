@@ -1,4 +1,4 @@
-const { generateTasks } = require('../services/openaiService');
+const { generateTasks } = require('../services/aiService');
 
 // POST /api/ai/tasks
 const suggestTasks = async (req, res, next) => {

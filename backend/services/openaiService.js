@@ -11,6 +11,38 @@ Rules:
 - Tasks should be in a sensible order of execution.
 - Do not include explanations, numbering or markdown.`;
 
+const parseProviderError = (body) => {
+  try {
+    return JSON.parse(body)?.error || {};
+  } catch {
+    return {};
+  }
+};
+
+const buildProviderError = (status, body) => {
+  const providerError = parseProviderError(body);
+  const code = providerError.code || providerError.type || '';
+
+  let message = 'AI suggestions are unavailable right now. Please add tasks manually.';
+
+  if (
+    status === 429 ||
+    code === 'insufficient_quota' ||
+    code === 'credit_balance_exhausted'
+  ) {
+    message =
+      'AI suggestions are unavailable: the OpenAI account has no credits left. Please add tasks manually.';
+  } else if (status === 401 || status === 403) {
+    message =
+      'AI suggestions are unavailable: the OpenAI API key was rejected. Please add tasks manually.';
+  }
+
+  const error = new Error(message);
+  error.status = 502;
+  error.details = body;
+  return error;
+};
+
 const generateTasks = async ({ name, description }) => {
   const apiKey = process.env.OPENAI_API_KEY;
 
@@ -42,10 +74,7 @@ const generateTasks = async ({ name, description }) => {
 
   if (!response.ok) {
     const body = await response.text();
-    const error = new Error(`OpenAI request failed with status ${response.status}`);
-    error.status = 502;
-    error.details = body;
-    throw error;
+    throw buildProviderError(response.status, body);
   }
 
   const data = await response.json();

@@ -125,7 +125,9 @@ Both sides confirm the storage choice (memory vs `localStorage`) before implemen
 - The AI result is a *suggestion*: the user can edit/remove tasks, and **nothing is saved until
   "Save project"**.
 - If the AI call fails, the frontend still allows manual tasks — the feature must degrade, not
-  block.
+  block. The `502` message is written to be shown to the user.
+- A mock mode (`MOCK_AI=true`) returns canned tasks with the **same contract**, so the frontend can
+  be built without credits. It is development-only and off by default.
 - Never expose the API key or call OpenAI from the browser.
 - Backend caps the number of returned tasks (currently 10).
 

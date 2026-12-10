@@ -77,8 +77,10 @@ project-pilot/
 │   ├── routes/                  # API route definitions
 │   │   ├── ai.js
 │   │   └── projects.js
-│   ├── services/                # External integrations
-│   │   └── openaiService.js
+│   ├── services/                # AI providers and external integrations
+│   │   ├── aiService.js         # Picks mock or OpenAI
+│   │   ├── mockAiService.js     # Development mock (no API calls)
+│   │   └── openaiService.js     # Real OpenAI call
 │   ├── .env.example
 │   ├── package.json
 │   └── server.js                # App setup, DB connection, server start
@@ -173,6 +175,7 @@ Open http://localhost:3000. Keep both terminals running: Vite forwards every req
 | `MONGO_URI` | `backend/.env` | MongoDB Atlas connection string |
 | `OPENAI_API_KEY` | `backend/.env` | Server-side OpenAI key, never exposed to the browser |
 | `OPENAI_MODEL` | `backend/.env` | Model used for task generation (default `gpt-4o-mini`) |
+| `MOCK_AI` | `backend/.env` | `true` returns canned task suggestions without calling OpenAI (development only) |
 
 ## API Reference
 
@@ -219,6 +222,10 @@ The AI feature is deliberately narrow: it helps at **project creation only**.
 
 The OpenAI key lives only in `backend/.env` and is used by `backend/services/openaiService.js`.
 The browser never sees it. If the API is unavailable, the user can still add tasks manually.
+
+**Mock mode (development):** set `MOCK_AI=true` in `backend/.env` to return a deterministic task
+list without calling OpenAI. The response shape is identical, so the frontend needs no change.
+It is off by default and must be disabled for the final demo.
 
 ## Team
 
