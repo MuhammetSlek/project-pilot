@@ -1,6 +1,6 @@
 # ProjectPilot
 
-**ProjectPilot** is a personal project planner: create projects, break them down into tasks, and track progress at a glance.
+**ProjectPilot** is a personal project planner: create projects, break them down into tasks, and track progress at a glance. An AI assistant can suggest a first task list from a project description.
 
 Built as the final project for the Impact Week full-stack developer bootcamp.
 
@@ -10,29 +10,31 @@ Built as the final project for the Impact Week full-stack developer bootcamp.
 
 - [Overview](#overview)
 - [Scope](#scope)
-- [User Flow](#user-flow)
-- [Pages](#pages)
 - [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
+- [Repository Structure](#repository-structure)
 - [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [API Reference](#api-reference)
+- [AI Task Generation](#ai-task-generation)
 - [Team](#team)
 - [Workflow](#workflow)
-- [Status](#status)
+- [Roadmap](#roadmap)
 
 ---
 
 ## Overview
 
-ProjectPilot keeps planning simple. A user creates a project, adds the tasks needed to finish it, and watches the progress bar move as tasks are completed. No teams, no permissions, no noise — just a clear view of what is done and what is left.
+ProjectPilot keeps planning simple. A user creates a project, gets a suggested task list, adjusts it, and then works through the tasks while the progress bar updates. No teams, no permissions, no noise — just a clear view of what is done and what is left.
 
 ## Scope
 
 ### In scope
 
-- Single user with login / registration (only if required by the brief)
+- Single user with login / registration (required by Impact Week)
 - Multiple projects per user
 - Multiple tasks per project
 - Full CRUD for projects and tasks
+- AI-generated task suggestions based on the project name and description
 - Project progress indicator (completed tasks / total tasks)
 
 ### Out of scope
@@ -44,77 +46,213 @@ ProjectPilot keeps planning simple. A user creates a project, adds the tasks nee
 
 These can be reconsidered only once the core application is fully functional and tested.
 
-## User Flow
-
-1. **My Projects** — overview of all projects. Each card shows the project name, a progress bar and a task counter (e.g. *2 of 5 tasks*). From here a project can be opened, deleted, or a new one created.
-2. **Create Project** — enter a project name and description, then build the initial task list. The project is saved once it has a name.
-3. **Project Details** — the full task list for one project. Tasks can be checked off, edited, deleted and added, and the progress bar updates as they change. The project itself can also be edited or deleted.
-
-## Pages
-
-| Route | Page | Purpose |
-| --- | --- | --- |
-| `/` | My Projects | List all projects with progress |
-| `/projects/new` | Create Project | Create a project and its initial tasks |
-| `/projects/:id` | Project Details | Manage tasks and view progress |
-| `/auth` | Login / Register | Authentication (if required) |
-
 ## Tech Stack
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React |
-| Backend | Node.js + Express |
-| Database | MongoDB + Mongoose |
-| Authentication | JWT (optional) |
-| Styling | To be decided |
+| Frontend | React 19 + Vite, React Router |
+| Backend | Node.js + Express 5 |
+| Database | MongoDB Atlas + Mongoose 9 |
+| AI | OpenAI API (server-side only) |
+| Auth | JWT (planned) |
+| Tooling | npm, ESLint, Prettier |
 
-> The stack is confirmed during the kick-off meeting and updated here.
+The project follows the structure and development setup of the
+[mern-stack-tutorial](https://github.com/stinie/mern-stack-tutorial): separate `frontend/` and
+`backend/` folders, Vite on port `3000` with an `/api` proxy to Express on port `4000`.
 
-## Project Structure
+## Repository Structure
 
 ```
 project-pilot/
-├── client/                 # React frontend
+├── backend/                     # Express API
+│   ├── controllers/             # Route handlers and business logic
+│   │   ├── aiController.js
+│   │   └── projectController.js
+│   ├── middleware/              # Error handling (auth middleware to come)
+│   │   └── errorMiddleware.js
+│   ├── models/                  # Mongoose schemas
+│   │   └── projectModel.js
+│   ├── routes/                  # API route definitions
+│   │   ├── ai.js
+│   │   └── projects.js
+│   ├── services/                # External integrations
+│   │   └── openaiService.js
+│   ├── .env.example
+│   ├── package.json
+│   └── server.js                # App setup, DB connection, server start
+├── frontend/                    # React + Vite app
 │   ├── public/
-│   └── src/
-│       ├── assets/         # Images, icons, static files
-│       ├── components/     # Reusable UI components
-│       ├── context/        # Global state (auth, projects)
-│       ├── hooks/          # Custom React hooks
-│       ├── pages/          # Route-level views
-│       └── services/       # API calls to the backend
-├── server/                 # Express backend
-│   ├── config/             # Database and environment setup
-│   ├── controllers/        # Route handlers / business logic
-│   ├── middleware/         # Auth, validation, error handling
-│   ├── models/             # Mongoose schemas
-│   ├── routes/             # API route definitions
-│   └── utils/              # Shared helpers
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/          # Reusable UI components
+│   │   ├── context/             # Shared project state
+│   │   ├── hooks/               # Custom React hooks
+│   │   ├── pages/               # Route-level views
+│   │   ├── services/            # API client
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
 ├── docs/
-│   └── wireframes/         # UI wireframes and design notes
+│   └── wireframes/              # UI wireframes and design notes
+├── .gitignore
+├── .prettierrc
 └── README.md
 ```
 
 ## Getting Started
 
-Setup instructions will be added once the initial client and server scaffolds are in place.
+### Prerequisites
+
+- Node.js 22 or newer, with npm
+- Git
+- A MongoDB Atlas cluster with a database user and IP access configured
+- An OpenAI API key
+
+### Installation
+
+Clone the repository, then install both apps:
+
+```bash
+cd backend
+npm install
+cd ../frontend
+npm install
+cd ..
+```
+
+### Backend configuration
+
+Create your local environment file from the template:
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+On Windows PowerShell:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+```
+
+Fill in `backend/.env` with your MongoDB Atlas connection string and OpenAI API key. Never commit
+`.env` — it is ignored by Git, and the key must stay on the server.
+
+### Running the backend
+
+```bash
+cd backend
+npm run dev
+```
+
+The API starts at http://localhost:4000 after a successful MongoDB connection. Check it with
+http://localhost:4000/api/health.
+
+### Running the frontend
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Open http://localhost:3000. Keep both terminals running: Vite forwards every request starting with
+`/api` to the backend on port `4000`.
+
+## Environment Variables
+
+| Variable | Where | Description |
+| --- | --- | --- |
+| `PORT` | `backend/.env` | Express port (keep `4000` to match the Vite proxy) |
+| `MONGO_URI` | `backend/.env` | MongoDB Atlas connection string |
+| `OPENAI_API_KEY` | `backend/.env` | Server-side OpenAI key, never exposed to the browser |
+| `OPENAI_MODEL` | `backend/.env` | Model used for task generation (default `gpt-4o-mini`) |
+
+## API Reference
+
+All routes are prefixed with `/api`.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/health` | Health check |
+| `GET` | `/projects` | List all projects |
+| `POST` | `/projects` | Create a project with optional tasks |
+| `GET` | `/projects/:id` | Get one project with its tasks |
+| `PATCH` | `/projects/:id` | Rename a project or change its description |
+| `DELETE` | `/projects/:id` | Delete a project and its tasks |
+| `POST` | `/projects/:id/tasks` | Add a task to a project |
+| `PATCH` | `/projects/:id/tasks/:taskId` | Rename a task or toggle it complete |
+| `DELETE` | `/projects/:id/tasks/:taskId` | Delete a task |
+| `POST` | `/ai/tasks` | Suggest tasks from `{ name, description }` |
+
+Example response for a project:
+
+```json
+{
+  "_id": "6750f1c2a9b4c3d4e5f60718",
+  "name": "My portfolio website",
+  "description": "Build a personal portfolio website.",
+  "tasks": [
+    { "_id": "6750f1c2a9b4c3d4e5f60719", "name": "Define the project scope", "completed": true }
+  ],
+  "progress": { "completed": 1, "total": 1, "percent": 100 },
+  "createdAt": "2026-12-10T09:00:00.000Z",
+  "updatedAt": "2026-12-10T09:00:00.000Z"
+}
+```
+
+## AI Task Generation
+
+The AI feature is deliberately narrow: it helps at **project creation only**.
+
+1. The user enters a project name and description.
+2. The frontend sends them to `POST /api/ai/tasks`.
+3. The backend calls the OpenAI API and returns 4–8 short task titles.
+4. The suggestions appear as editable tasks in the form — the user can rename, remove or add more.
+5. Nothing is saved until the user clicks **Save project**, which uses the normal project endpoint.
+
+The OpenAI key lives only in `backend/.env` and is used by `backend/services/openaiService.js`.
+The browser never sees it. If the API is unavailable, the user can still add tasks manually.
 
 ## Team
 
 | Member | Responsibility |
 | --- | --- |
-| Christine | Frontend |
-| Mslek | Backend, database, repository management |
-| Mashnookm-svg | Supporting frontend and backend |
+| Christine | Frontend development (React + Vite) |
+| Muhammed | Backend, API endpoints, database integration, repository management |
+| Mohamad | MongoDB Atlas setup (pending participation) |
+| Ahmad Ajjawe | Guide |
 
 ## Workflow
 
-- **Method:** Scrum, with a short sync at the start of each working session.
-- **Branches:** `main` stays stable. Work happens on `feature/<name>` branches and is merged through a pull request.
-- **Commits:** small, focused, and written in the imperative mood (e.g. `add project progress bar`).
-- **Reviews:** every pull request needs at least one review before merging.
+- **Method:** Scrum, with a written daily stand-up at 11:00 in Group 1 and scheduled team meetings.
+- **Branches:** `main` stays stable. Every change goes on a short-lived branch such as
+  `feature/project-crud` or `fix/task-toggle`, and is merged through a pull request.
+- **Commits:** small and focused, written in the imperative mood (e.g. `add project progress bar`).
+- **Pull requests:** describe what changed and why, keep them small, and request a review before
+  merging.
+- **Backlog:** user stories and the product backlog live in GitHub Projects.
+- **Secrets:** environment files are never committed, and API keys never reach the frontend.
 
-## Status
+## Roadmap
 
-Planning and wireframing complete. Implementation starting.
+- [x] Agree on scope and wireframes
+- [x] Set up the repository with `frontend/` and `backend/` structure
+- [x] Scaffold the Express API, MongoDB model and project CRUD
+- [x] Add the OpenAI task-generation endpoint
+- [x] Scaffold the React app with routing, context and API client
+- [ ] Authentication (register / login with JWT)
+- [ ] Wire the frontend to authentication
+- [ ] Product backlog and user stories in GitHub Projects
+- [ ] Sprint 1 goal and sprint backlog
+- [ ] Testing
+- [ ] Presentation preparation
+
+---
+
+Wireframes and design notes live in [`docs/wireframes`](docs/wireframes).
