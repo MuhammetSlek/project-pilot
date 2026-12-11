@@ -25,10 +25,17 @@ Vite proxies `/api` to the Express server during development:
 Do **not** hard-code `localhost:4000` in React code — it bypasses the proxy and causes CORS
 problems.
 
-The API client already exists in `frontend/src/services/api.js`. Use it instead of raw `fetch`:
+A previous API client is kept for reference at
+`archive/frontend-scaffold/src/services/api.js`. The active frontend is a clean starter, so build
+the data layer yourself — the endpoints and shapes below are the source of truth.
 
 ```js
-import { getProjects, createProject, updateTask } from '../services/api';
+const response = await fetch('/api/projects');
+if (!response.ok) {
+  const { error } = await response.json();
+  throw new Error(error);
+}
+const projects = await response.json();
 ```
 
 ---
@@ -361,6 +368,10 @@ frontend change is needed. It is off by default and must not be used for the fin
 ---
 
 ## 5. Typical flows
+
+These examples assume a small API helper. A reference implementation lives in
+`archive/frontend-scaffold/src/services/api.js`; the active frontend is a clean starter, so you can
+recreate the parts you need.
 
 ### List projects
 

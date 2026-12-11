@@ -51,7 +51,7 @@ These can be reconsidered only once the core application is fully functional and
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React 19 + Vite, React Router |
+| Frontend | React 19 + Vite |
 | Backend | Node.js + Express 5 |
 | Database | MongoDB Atlas + Mongoose 9 |
 | AI | OpenAI API (server-side only) |
@@ -88,22 +88,18 @@ project-pilot/
 │   ├── .env.example
 │   ├── package.json
 │   └── server.js                # App setup, DB connection, server start
-├── frontend/                    # React + Vite app
+├── frontend/                    # React + Vite app (clean starter)
 │   ├── public/
 │   ├── src/
-│   │   ├── assets/
-│   │   ├── components/          # Reusable UI components
-│   │   ├── context/             # Shared project state
-│   │   ├── hooks/               # Custom React hooks
-│   │   ├── pages/               # Route-level views
-│   │   ├── services/            # API client
 │   │   ├── App.jsx
-│   │   ├── App.css
 │   │   ├── index.css
 │   │   └── main.jsx
 │   ├── index.html
 │   ├── package.json
+│   ├── README.md
 │   └── vite.config.js
+├── archive/
+│   └── frontend-scaffold/       # Previous scaffold, reference only
 ├── docs/
 │   └── wireframes/              # UI wireframes and design notes
 ├── .gitignore
@@ -263,7 +259,7 @@ It is off by default and must be disabled for the final demo.
 - [x] Set up the repository with `frontend/` and `backend/` structure
 - [x] Scaffold the Express API, MongoDB model and project CRUD
 - [x] Add the OpenAI task-generation endpoint
-- [x] Scaffold the React app with routing, context and API client
+- [ ] Frontend UI (owner: Christine)
 - [x] Authentication API (register / login / me with JWT)
 - [ ] Wire the frontend to authentication
 - [ ] Product backlog and user stories in GitHub Projects

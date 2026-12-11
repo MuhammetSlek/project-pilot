@@ -1,29 +1,12 @@
-import { BrowserRouter, Route, Routes } from 'react-router';
-import './App.css';
-
-// Pages & components
-import Navbar from './components/Navbar';
-import Auth from './pages/Auth';
-import CreateProject from './pages/CreateProject';
-import MyProjects from './pages/MyProjects';
-import ProjectDetails from './pages/ProjectDetails';
-
 function App() {
   return (
-    <div className="App">
-      <BrowserRouter>
-        {/* Navbar stays inside BrowserRouter because it uses Link. */}
-        <Navbar />
-        <main className="pages">
-          <Routes>
-            <Route path="/" element={<MyProjects />} />
-            <Route path="/projects/new" element={<CreateProject />} />
-            <Route path="/projects/:id" element={<ProjectDetails />} />
-            <Route path="/auth" element={<Auth />} />
-          </Routes>
-        </main>
-      </BrowserRouter>
-    </div>
+    <main className="app">
+      <h1>ProjectPilot</h1>
+      <p>Frontend starter — build the UI here.</p>
+      <p className="muted">
+        API contract: <code>docs/api-usage.md</code>
+      </p>
+    </main>
   );
 }
 
