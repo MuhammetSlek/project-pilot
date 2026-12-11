@@ -25,9 +25,7 @@ Vite proxies `/api` to the Express server during development:
 Do **not** hard-code `localhost:4000` in React code — it bypasses the proxy and causes CORS
 problems.
 
-A previous API client is kept for reference at
-`archive/frontend-scaffold/src/services/api.js`. The active frontend is a clean starter, so build
-the data layer yourself — the endpoints and shapes below are the source of truth.
+The endpoints and shapes below are the source of truth; build the data layer to match them.
 
 ```js
 const response = await fetch('/api/projects');
@@ -369,9 +367,7 @@ frontend change is needed. It is off by default and must not be used for the fin
 
 ## 5. Typical flows
 
-These examples assume a small API helper. A reference implementation lives in
-`archive/frontend-scaffold/src/services/api.js`; the active frontend is a clean starter, so you can
-recreate the parts you need.
+These examples assume a small API helper.
 
 ### List projects
 

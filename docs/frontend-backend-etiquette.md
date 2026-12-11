@@ -31,9 +31,6 @@ message with one example JSON saves hours.
 | API contract document | Shared | Must agree before merging a change |
 | Repository, branches, PR hygiene | Muhammed | Follows the workflow |
 
-Scaffolding is handed over, not owned: the previous frontend scaffold is archived at
-`archive/frontend-scaffold`, and the active `frontend/` is Christine's to shape.
-
 Ownership means "you are the default person to ask", not "only you may touch it".
 
 ---
