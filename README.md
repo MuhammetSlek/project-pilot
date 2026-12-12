@@ -88,11 +88,21 @@ project-pilot/
 │   ├── .env.example
 │   ├── package.json
 │   └── server.js                # App setup, DB connection, server start
-├── frontend/                    # React app (owner: Christine)
+├── frontend/                    # React + Vite app (owner: Christine)
 │   ├── public/
-│   └── src/
-├── archive/
-│   └── frontend-old/
+│   ├── src/
+│   │   ├── components/          # Reusable UI components
+│   │   ├── context/             # Shared project state
+│   │   ├── hooks/               # Custom React hooks
+│   │   ├── pages/               # Route-level views
+│   │   ├── services/            # API client
+│   │   ├── App.css
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
 ├── docs/
 │   └── wireframes/              # UI wireframes and design notes
 ├── .gitignore
@@ -111,10 +121,12 @@ project-pilot/
 
 ### Installation
 
-Clone the repository, then install the backend:
+Clone the repository, then install both apps:
 
 ```bash
 cd backend
+npm install
+cd ../frontend
 npm install
 cd ..
 ```
@@ -145,6 +157,18 @@ npm run dev
 
 The API starts at http://localhost:4000 after a successful MongoDB connection. Check it with
 http://localhost:4000/api/health.
+
+### Running the frontend
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Open http://localhost:3000. Keep both terminals running: Vite forwards every request starting with
+`/api` to the backend on port `4000`.
 
 ## Environment Variables
 

@@ -25,7 +25,8 @@ Vite proxies `/api` to the Express server during development:
 Do **not** hard-code `localhost:4000` in React code — it bypasses the proxy and causes CORS
 problems.
 
-The endpoints and shapes below are the source of truth; build the data layer to match them.
+The API client lives in `frontend/src/services/api.js`; the endpoints and shapes below are the
+source of truth.
 
 ```js
 const response = await fetch('/api/projects');
@@ -367,7 +368,7 @@ frontend change is needed. It is off by default and must not be used for the fin
 
 ## 5. Typical flows
 
-These examples assume a small API helper.
+These examples assume the helpers in `frontend/src/services/api.js`.
 
 ### List projects
 

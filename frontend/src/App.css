@@ -1,5 +1,4 @@
-/* Header */
-header {
+﻿header {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -44,7 +43,6 @@ nav a:hover {
   color: var(--primary-dark);
 }
 
-/* Page layout */
 .pages {
   max-width: 1100px;
   padding: 28px 24px 60px;
@@ -78,7 +76,6 @@ nav a:hover {
   color: var(--muted);
 }
 
-/* Buttons */
 .button,
 button.button {
   display: inline-block;
@@ -112,7 +109,6 @@ button.button {
   cursor: not-allowed;
 }
 
-/* Project cards */
 .project-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -143,7 +139,6 @@ button.button {
   margin-top: 16px;
 }
 
-/* Progress */
 .progress {
   height: 10px;
   background: #edf0f2;
@@ -166,7 +161,6 @@ button.button {
   margin: 8px 0 0;
 }
 
-/* Forms */
 .form-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -208,7 +202,6 @@ textarea {
   margin-top: 24px;
 }
 
-/* AI task suggestions */
 .task-list {
   list-style: none;
   padding: 0;
@@ -261,7 +254,6 @@ textarea {
   color: var(--muted);
 }
 
-/* Alerts */
 div.error {
   padding: 10px 12px;
   background: #ffefef;
@@ -271,7 +263,6 @@ div.error {
   margin: 16px 0;
 }
 
-/* Auth */
 .auth {
   max-width: 420px;
   margin: 20px auto;

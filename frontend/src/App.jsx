@@ -1,7 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import './App.css';
 
-// Pages & components
 import Navbar from './components/Navbar';
 import Auth from './pages/Auth';
 import CreateProject from './pages/CreateProject';
@@ -12,7 +11,6 @@ function App() {
   return (
     <div className="App">
       <BrowserRouter>
-        {/* Navbar stays inside BrowserRouter because it uses Link. */}
         <Navbar />
         <main className="pages">
           <Routes>

@@ -7,8 +7,6 @@ export const ProjectProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Initial load: state is only updated from the promise callbacks, never
-  // synchronously inside the effect body.
   useEffect(() => {
     let cancelled = false;
 

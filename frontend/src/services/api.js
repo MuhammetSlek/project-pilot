@@ -1,4 +1,3 @@
-// Every request goes through Vite's /api proxy to the Express backend.
 const request = async (path, options = {}) => {
   const response = await fetch(`/api${path}`, {
     ...options,
