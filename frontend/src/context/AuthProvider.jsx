@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { AuthContext } from './authContext';
+import { loginUser } from '../services/api';
 
-// Owns the current user state and shares it with child components.
+// Owns authentication state in memory and shares it with child components.
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
+
+  const login = async (email, password) => {
+    const data = await loginUser(email, password);
+    // Keep the backend response in React state; a page refresh clears it.
+    setUser(data.user);
+    setToken(data.token);
+  };
 
   return (
-    <AuthContext.Provider value={{ user, setUser }}>
+    <AuthContext.Provider value={{ user, token, login }}>
       {children}
     </AuthContext.Provider>
   );

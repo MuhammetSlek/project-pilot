@@ -1,9 +1,11 @@
+import { useAuthContext } from '../hooks/useAuthContext';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useProjectsContext } from '../hooks/useProjectsContext';
 import { createProject, suggestTasks } from '../services/api';
 
 const CreateProject = () => {
+  const { token } = useAuthContext();
   const navigate = useNavigate();
   const { refreshProjects } = useProjectsContext();
 
@@ -38,7 +40,7 @@ const CreateProject = () => {
     try {
       setGenerating(true);
       setError(null);
-      const { tasks: suggested } = await suggestTasks({ name, description });
+      const { tasks: suggested } = await suggestTasks({ name, description }, token);
       setTasks((current) => [...current, ...suggested.filter((task) => !current.includes(task))]);
     } catch (err) {
       setError(err.message);
@@ -57,7 +59,7 @@ const CreateProject = () => {
         name,
         description,
         tasks: tasks.map((task) => ({ name: task })),
-      });
+      }, token);
       await refreshProjects();
       navigate(`/projects/${project._id}`);
     } catch (err) {

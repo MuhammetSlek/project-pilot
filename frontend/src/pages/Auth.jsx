@@ -1,20 +1,52 @@
 import { useState } from 'react';
+import { useAuthContext } from '../hooks/useAuthContext';
 
 const Auth = () => {
   const [mode, setMode] = useState('login');
+  const { user, login } = useAuthContext();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (mode !== 'login' || submitting) return;
+
+    try {
+      setSubmitting(true);
+      setError(null);
+      // The provider stores the user and token returned by the API.
+      await login(email, password);
+      setPassword('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <section className="auth">
       <h1>{mode === 'login' ? 'Login' : 'Register'}</h1>
       <p className="muted">
-        Authentication is part of the Impact Week requirements. The form is in place; wiring it to
-        the API comes next.
+        {mode === 'login' ? 'Log in with your existing account.' : 'Registration is not connected yet.'}
       </p>
 
-      <form onSubmit={(event) => event.preventDefault()}>
+      {user && <p role="status">Logged in as {user.email}</p>}
+
+      <form onSubmit={handleSubmit}>
+        {error && <div className="error" role="alert">{error}</div>}
         <label htmlFor="email">
           Email
-          <input id="email" type="email" autoComplete="email" />
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
         </label>
 
         <label htmlFor="password">
@@ -23,16 +55,20 @@ const Auth = () => {
             id="password"
             type="password"
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
           />
         </label>
 
         <div className="form-actions">
-          <button className="button" type="submit">
-            {mode === 'login' ? 'Login' : 'Register'}
+          <button className="button" type="submit" disabled={submitting || mode !== 'login'}>
+            {submitting ? 'Logging in…' : mode === 'login' ? 'Login' : 'Register'}
           </button>
           <button
             className="button ghost"
             type="button"
+            disabled={submitting}
             onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
           >
             {mode === 'login' ? 'Need an account?' : 'Already registered?'}

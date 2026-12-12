@@ -8,6 +8,8 @@ import App from './App.jsx';
 // Mounts the app with its shared authentication and project providers.
 createRoot(document.getElementById('root')).render(
   <StrictMode>
+    {/* AuthProvider makes authentication state available throughout the app.
+        ProjectProvider is nested inside it so it can access the current user. */}
     <AuthProvider>
       <ProjectProvider>
         <App />

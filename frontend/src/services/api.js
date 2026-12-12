@@ -1,8 +1,10 @@
-const request = async (path, options = {}) => {
+// Protected helpers receive the in-memory token from their caller.
+const request = async (path, options = {}, token) => {
   const response = await fetch(`/api${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {}),
     },
   });
@@ -16,29 +18,33 @@ const request = async (path, options = {}) => {
   return data;
 };
 
-export const getProjects = () => request('/projects');
+// Returns the user and JWT from the existing login endpoint.
+export const loginUser = (email, password) =>
+  request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
 
-export const getProject = (id) => request(`/projects/${id}`);
+export const getProjects = (token) => request('/projects', {}, token);
 
-export const createProject = (project) =>
-  request('/projects', { method: 'POST', body: JSON.stringify(project) });
+export const getProject = (id, token) => request(`/projects/${id}`, {}, token);
 
-export const updateProject = (id, updates) =>
-  request(`/projects/${id}`, { method: 'PATCH', body: JSON.stringify(updates) });
+export const createProject = (project, token) =>
+  request('/projects', { method: 'POST', body: JSON.stringify(project) }, token);
 
-export const deleteProject = (id) => request(`/projects/${id}`, { method: 'DELETE' });
+export const updateProject = (id, updates, token) =>
+  request(`/projects/${id}`, { method: 'PATCH', body: JSON.stringify(updates) }, token);
 
-export const addTask = (id, task) =>
-  request(`/projects/${id}/tasks`, { method: 'POST', body: JSON.stringify(task) });
+export const deleteProject = (id, token) => request(`/projects/${id}`, { method: 'DELETE' }, token);
 
-export const updateTask = (id, taskId, updates) =>
+export const addTask = (id, task, token) =>
+  request(`/projects/${id}/tasks`, { method: 'POST', body: JSON.stringify(task) }, token);
+
+export const updateTask = (id, taskId, updates, token) =>
   request(`/projects/${id}/tasks/${taskId}`, {
     method: 'PATCH',
     body: JSON.stringify(updates),
-  });
+  }, token);
 
-export const deleteTask = (id, taskId) =>
-  request(`/projects/${id}/tasks/${taskId}`, { method: 'DELETE' });
+export const deleteTask = (id, taskId, token) =>
+  request(`/projects/${id}/tasks/${taskId}`, { method: 'DELETE' }, token);
 
-export const suggestTasks = (project) =>
-  request('/ai/tasks', { method: 'POST', body: JSON.stringify(project) });
+export const suggestTasks = (project, token) =>
+  request('/ai/tasks', { method: 'POST', body: JSON.stringify(project) }, token);
