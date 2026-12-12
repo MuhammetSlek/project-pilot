@@ -54,7 +54,7 @@ These can be reconsidered only once the core application is fully functional and
 | Frontend | React 19 + Vite |
 | Backend | Node.js + Express 5 |
 | Database | MongoDB Atlas + Mongoose 9 |
-| AI | OpenAI API (server-side only) |
+| AI | Groq API (server-side only) |
 | Auth | JWT (backend implemented) |
 | Tooling | npm, ESLint, Prettier |
 
@@ -82,9 +82,9 @@ project-pilot/
 │   │   ├── auth.js
 │   │   └── projects.js
 │   ├── services/                # AI providers and external integrations
-│   │   ├── aiService.js         # Picks mock or OpenAI
+│   │   ├── aiService.js         # Picks mock or Groq
 │   │   ├── mockAiService.js     # Development mock (no API calls)
-│   │   └── openaiService.js     # Real OpenAI call
+│   │   └── groqService.js       # Real Groq call
 │   ├── .env.example
 │   ├── package.json
 │   └── server.js                # App setup, DB connection, server start
@@ -117,7 +117,7 @@ project-pilot/
 - Node.js 22 or newer, with npm
 - Git
 - A MongoDB Atlas cluster with a database user and IP access configured
-- An OpenAI API key
+- A Groq API key
 
 ### Installation
 
@@ -145,7 +145,7 @@ On Windows PowerShell:
 Copy-Item backend/.env.example backend/.env
 ```
 
-Fill in `backend/.env` with your MongoDB Atlas connection string, OpenAI API key and a long random
+Fill in `backend/.env` with your MongoDB Atlas connection string, Groq API key and a long random
 `JWT_SECRET`. Never commit `.env` — it is ignored by Git, and the secrets must stay on the server.
 
 ### Running the backend
@@ -176,9 +176,9 @@ Open http://localhost:3000. Keep both terminals running: Vite forwards every req
 | --- | --- | --- |
 | `PORT` | `backend/.env` | Express port (keep `4000` to match the Vite proxy) |
 | `MONGO_URI` | `backend/.env` | MongoDB Atlas connection string |
-| `OPENAI_API_KEY` | `backend/.env` | Server-side OpenAI key, never exposed to the browser |
-| `OPENAI_MODEL` | `backend/.env` | Model used for task generation (default `gpt-4o-mini`) |
-| `MOCK_AI` | `backend/.env` | `true` returns canned task suggestions without calling OpenAI (development only) |
+| `GROQ_API_KEY` | `backend/.env` | Server-side Groq key, never exposed to the browser |
+| `GROQ_MODEL` | `backend/.env` | Model used for task generation (default `openai/gpt-oss-120b`) |
+| `MOCK_AI` | `backend/.env` | `true` returns canned task suggestions without calling Groq (development only) |
 | `JWT_SECRET` | `backend/.env` | Long random string used to sign auth tokens |
 | `JWT_EXPIRES_IN` | `backend/.env` | Token lifetime (default `7d`) |
 
@@ -225,15 +225,15 @@ The AI feature is deliberately narrow: it helps at **project creation only**.
 
 1. The user enters a project name and description.
 2. The frontend sends them to `POST /api/ai/tasks`.
-3. The backend calls the OpenAI API and returns 4–8 short task titles.
+3. The backend calls the Groq API and returns 4–8 short task titles.
 4. The suggestions appear as editable tasks in the form — the user can rename, remove or add more.
 5. Nothing is saved until the user clicks **Save project**, which uses the normal project endpoint.
 
-The OpenAI key lives only in `backend/.env` and is used by `backend/services/openaiService.js`.
+The Groq key lives only in `backend/.env` and is used by `backend/services/groqService.js`.
 The browser never sees it. If the API is unavailable, the user can still add tasks manually.
 
 **Mock mode (development):** set `MOCK_AI=true` in `backend/.env` to return a deterministic task
-list without calling OpenAI. The response shape is identical, so the frontend needs no change.
+list without calling Groq. The response shape is identical, so the frontend needs no change.
 It is off by default and must be disabled for the final demo.
 
 ## Team
@@ -261,7 +261,7 @@ It is off by default and must be disabled for the final demo.
 - [x] Agree on scope and wireframes
 - [x] Set up the repository with `frontend/` and `backend/` structure
 - [x] Scaffold the Express API, MongoDB model and project CRUD
-- [x] Add the OpenAI task-generation endpoint
+- [x] Add the Groq task-generation endpoint
 - [ ] Frontend UI (owner: Christine)
 - [x] Authentication API (register / login / me with JWT)
 - [ ] Wire the frontend to authentication

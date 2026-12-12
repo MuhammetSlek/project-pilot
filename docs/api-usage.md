@@ -350,11 +350,11 @@ Suggest a starting task list from a project name and description. **Does not sav
 | Status | When |
 | --- | --- |
 | `400` | Missing/blank project name |
-| `500` | `OPENAI_API_KEY` is not configured |
-| `502` | OpenAI failed (no credits, rejected key or bad response); the `error` message is safe to show |
+| `500` | `GROQ_API_KEY` is not configured |
+| `502` | Groq failed (rate limit, rejected key or bad response); the `error` message is safe to show |
 
 **Mock mode (development):** with `MOCK_AI=true` in `backend/.env`, the endpoint returns a
-deterministic task list without calling OpenAI. The request and response shape are identical, so no
+deterministic task list without calling Groq. The request and response shape are identical, so no
 frontend change is needed. It is off by default and must not be used for the final demo.
 
 **Behaviour:**
@@ -448,7 +448,7 @@ message such as "Cannot reach the server."
 | `404` | Not found | Show "not found" or go back |
 | `409` | Conflict | Email already registered |
 | `500` | Server error | Generic message; check backend logs |
-| `502` | Upstream (OpenAI) failed | Let the user continue manually |
+| `502` | Upstream (Groq) failed | Let the user continue manually |
 
 ---
 
@@ -476,7 +476,7 @@ Save the collection to the repo later so everyone uses the same requests.
 | `401` on any request | Missing/expired token | Log in again and resend `Authorization` |
 | `404` on a task | Task/project id typo | Re-fetch the project for current ids |
 | `500` on save | Backend/DB error | Read the backend terminal log |
-| `500` on AI | Missing `OPENAI_API_KEY` | Check `backend/.env` and restart |
+| `500` on AI | Missing `GROQ_API_KEY` | Check `backend/.env` and restart |
 | `progress` missing | Talking to an outdated server | Restart the backend |
 | Changes not visible after restart | Older response cached in state | Refetch or use the returned project |
 

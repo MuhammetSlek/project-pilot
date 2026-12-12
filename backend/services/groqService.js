@@ -1,5 +1,5 @@
-const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
-const DEFAULT_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const DEFAULT_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 const MAX_TASKS = 10;
 
 const SYSTEM_PROMPT = `You are a project planning assistant.
@@ -25,16 +25,14 @@ const buildProviderError = (status, body) => {
 
   let message = 'AI suggestions are unavailable right now. Please add tasks manually.';
 
-  if (
-    status === 429 ||
-    code === 'insufficient_quota' ||
-    code === 'credit_balance_exhausted'
-  ) {
+  if (status === 429) {
     message =
-      'AI suggestions are unavailable: the OpenAI account has no credits left. Please add tasks manually.';
+      'AI suggestions are unavailable: the Groq rate limit was reached. Please try again shortly or add tasks manually.';
   } else if (status === 401 || status === 403) {
     message =
-      'AI suggestions are unavailable: the OpenAI API key was rejected. Please add tasks manually.';
+      'AI suggestions are unavailable: the Groq API key was rejected. Please add tasks manually.';
+  } else if (code) {
+    message = `AI suggestions are unavailable: ${code}. Please add tasks manually.`;
   }
 
   const error = new Error(message);
@@ -43,16 +41,26 @@ const buildProviderError = (status, body) => {
   return error;
 };
 
+const parseTasks = (content) => {
+  const cleaned = String(content)
+    .trim()
+    .replace(/^```(?:json)?/i, '')
+    .replace(/```$/, '')
+    .trim();
+
+  return JSON.parse(cleaned);
+};
+
 const generateTasks = async ({ name, description }) => {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
 
   if (!apiKey) {
-    const error = new Error('OPENAI_API_KEY is not configured on the server');
+    const error = new Error('GROQ_API_KEY is not configured on the server');
     error.status = 500;
     throw error;
   }
 
-  const response = await fetch(OPENAI_URL, {
+  const response = await fetch(GROQ_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -60,7 +68,6 @@ const generateTasks = async ({ name, description }) => {
     },
     body: JSON.stringify({
       model: DEFAULT_MODEL,
-      temperature: 0.4,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
@@ -82,15 +89,15 @@ const generateTasks = async ({ name, description }) => {
 
   let parsed;
   try {
-    parsed = JSON.parse(content);
+    parsed = parseTasks(content);
   } catch {
-    const error = new Error('OpenAI returned an unexpected response');
+    const error = new Error('Groq returned an unexpected response');
     error.status = 502;
     throw error;
   }
 
   if (!Array.isArray(parsed.tasks)) {
-    const error = new Error('OpenAI response did not include a task list');
+    const error = new Error('Groq response did not include a task list');
     error.status = 502;
     throw error;
   }
