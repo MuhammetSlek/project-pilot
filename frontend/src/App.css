@@ -254,6 +254,10 @@ textarea {
   color: var(--muted);
 }
 
+.auth .success {
+  color: #15803d;
+}
+
 div.error {
   padding: 10px 12px;
   background: #ffefef;

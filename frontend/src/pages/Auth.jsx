@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { useAuthContext } from '../hooks/useAuthContext';
+import { registerUser } from '../services/api';
 
 const Auth = () => {
   const [mode, setMode] = useState('login');
@@ -9,16 +10,25 @@ const Auth = () => {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (mode !== 'login' || submitting) return;
+    if (submitting) return;
 
     try {
       setSubmitting(true);
       setError(null);
-      // The provider stores the user and token returned by the API.
-      await login(email, password);
+      setSuccess(null);
+      if (mode === 'register') {
+        // Create the account without storing the returned user or JWT.
+        await registerUser(email, password);
+        setMode('login');
+        setSuccess('Welcome to ProjectPilot! Your account is ready. You can now log in.');
+      } else {
+        // The provider stores the user and token returned by the API.
+        await login(email, password);
+      }
       setPassword('');
     } catch (err) {
       setError(err.message);
@@ -34,10 +44,11 @@ const Auth = () => {
     <section className="auth">
       <h1>{mode === 'login' ? 'Login' : 'Register'}</h1>
       <p className="muted">
-        {mode === 'login' ? 'Log in with your existing account.' : 'Registration is not connected yet.'}
+        {mode === 'login' ? 'Log in with your existing account.' : 'Create your ProjectPilot account.'}
       </p>
 
       <form onSubmit={handleSubmit}>
+        {success && <p className="success" role="status">{success}</p>}
         {error && <div className="error" role="alert">{error}</div>}
         <label htmlFor="email">
           Email
@@ -64,14 +75,20 @@ const Auth = () => {
         </label>
 
         <div className="form-actions">
-          <button className="button" type="submit" disabled={submitting || mode !== 'login'}>
-            {submitting ? 'Logging in…' : mode === 'login' ? 'Login' : 'Register'}
+          <button className="button" type="submit" disabled={submitting}>
+            {submitting
+              ? mode === 'login' ? 'Logging in…' : 'Registering…'
+              : mode === 'login' ? 'Login' : 'Register'}
           </button>
           <button
             className="button ghost"
             type="button"
             disabled={submitting}
-            onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
+            onClick={() => {
+              setMode(mode === 'login' ? 'register' : 'login');
+              setError(null);
+              setSuccess(null);
+            }}
           >
             {mode === 'login' ? 'Need an account?' : 'Already registered?'}
           </button>

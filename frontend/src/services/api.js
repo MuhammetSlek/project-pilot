@@ -22,6 +22,9 @@ const request = async (path, options = {}, token) => {
 export const loginUser = (email, password) =>
   request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
 
+export const registerUser = (email, password) =>
+  request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) });
+
 export const getProjects = (token) => request('/projects', {}, token);
 
 export const getProject = (id, token) => request(`/projects/${id}`, {}, token);
