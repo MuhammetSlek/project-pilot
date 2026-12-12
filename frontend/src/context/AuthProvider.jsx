@@ -1,3 +1,14 @@
+// Architectural decision: in-memory authentication
+//
+// The user and JWT are stored in React state rather than localStorage.
+// This avoids persistent token storage and requires no backend changes.
+//
+// Trade-off: authentication is lost when the page is refreshed.
+// The user must log in again.
+//
+// Future consideration: HttpOnly cookies for persistent authentication,
+// subject to agreement between frontend and backend developers.
+
 import { useState } from 'react';
 import { AuthContext } from './authContext';
 import { loginUser } from '../services/api';
