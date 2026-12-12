@@ -5,6 +5,11 @@ import { ProjectProvider } from './context/ProjectProvider';
 import './index.css';
 import App from './App.jsx';
 
+// A personal development principle:
+//
+// My pace belongs in my development plan.
+// It is not something I need to overcome before I can develop.
+
 // Mounts the app with its shared authentication and project providers.
 createRoot(document.getElementById('root')).render(
   <StrictMode>

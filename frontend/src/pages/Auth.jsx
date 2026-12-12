@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Navigate } from 'react-router';
 import { useAuthContext } from '../hooks/useAuthContext';
 
 const Auth = () => {
@@ -26,14 +27,15 @@ const Auth = () => {
     }
   };
 
+  // Covers successful login and authenticated visits to /auth.
+  if (user) return <Navigate to="/" replace />;
+
   return (
     <section className="auth">
       <h1>{mode === 'login' ? 'Login' : 'Register'}</h1>
       <p className="muted">
         {mode === 'login' ? 'Log in with your existing account.' : 'Registration is not connected yet.'}
       </p>
-
-      {user && <p role="status">Logged in as {user.email}</p>}
 
       <form onSubmit={handleSubmit}>
         {error && <div className="error" role="alert">{error}</div>}

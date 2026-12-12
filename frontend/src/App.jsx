@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import './App.css';
 
 import Navbar from './components/Navbar';
+import ProtectedRoute from './components/ProtectedRoute';
 import Auth from './pages/Auth';
 import CreateProject from './pages/CreateProject';
 import MyProjects from './pages/MyProjects';
@@ -14,9 +15,13 @@ function App() {
         <Navbar />
         <main className="pages">
           <Routes>
-            <Route path="/" element={<MyProjects />} />
-            <Route path="/projects/new" element={<CreateProject />} />
-            <Route path="/projects/:id" element={<ProjectDetails />} />
+            {/* Protected routes — authentication required */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/" element={<MyProjects />} />
+              <Route path="/projects/new" element={<CreateProject />} />
+              <Route path="/projects/:id" element={<ProjectDetails />} />
+            </Route>
+            {/* Public authentication route */}
             <Route path="/auth" element={<Auth />} />
           </Routes>
         </main>

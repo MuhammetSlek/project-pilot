@@ -1,6 +1,9 @@
 import { Link } from 'react-router';
+import { useAuthContext } from '../hooks/useAuthContext';
 
 const Navbar = () => {
+  const { user, logout } = useAuthContext();
+
   return (
     <header>
       <div className="container">
@@ -8,9 +11,18 @@ const Navbar = () => {
           Project<span>Pilot</span>
         </Link>
         <nav>
-          <Link to="/">My Projects</Link>
-          <Link to="/projects/new">+ New project</Link>
-          <Link to="/auth">Login</Link>
+          {user ? (
+            <>
+              <Link to="/">My Projects</Link>
+              <Link to="/projects/new">+ New project</Link>
+              <span>{user.email}</span>
+              <button className="button ghost" type="button" onClick={logout}>
+                Logout
+              </button>
+            </>
+          ) : (
+            <Link to="/auth">Login</Link>
+          )}
         </nav>
       </div>
     </header>
