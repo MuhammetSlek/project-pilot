@@ -27,7 +27,7 @@
 | LOG-03 | Incorrect password | Invalid email or password | ✅ Pass |
 | LOG-04 | Incorrect email and password | Invalid email or password | ✅ Pass |
 | LOG-05 | Empty password | Browser validation displayed | ✅ Pass |
-| LOG-06 | Empty email | Browser validation displayed | ⏳ Pending |
+| LOG-06 | Empty email | Browser validation displayed | ✅ Pass |
 | LOG-07 | Authenticated user | User's email and Logout displayed in Navbar | ✅ Pass |
 
 ## 3. Logout and session management
