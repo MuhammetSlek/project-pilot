@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const cookieParser = require('cookie-parser');
 const mongoose = require('mongoose');
 
 const projectsRoutes = require('./routes/projects');
@@ -18,6 +19,9 @@ if (!process.env.JWT_SECRET) {
 
 // Middleware to parse JSON requests
 app.use(express.json());
+
+// Reads the HttpOnly auth cookie set on login and register.
+app.use(cookieParser());
 
 // Middleware to log requests
 app.use((req, res, next) => {

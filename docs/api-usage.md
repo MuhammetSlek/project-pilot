@@ -47,8 +47,9 @@ const projects = await response.json();
 - **Errors:** always `{ "error": "message" }`.
 - **Extra fields:** `__v`, `id` and future additions may appear. The frontend must ignore fields it
   does not use.
-- **Auth:** public endpoints are `/auth/register`, `/auth/login` and `/health`. Every other
-  endpoint requires `Authorization: Bearer <token>`.
+- **Auth:** public endpoints are `/auth/register`, `/auth/login`, `/auth/logout` and `/health`. Every
+  other endpoint requires a valid token, sent as `Authorization: Bearer <token>` or through the
+  `token` cookie.
 - **Progress:** every project response includes a calculated `progress` object. Never compute it
   manually on the frontend.
 
@@ -93,8 +94,9 @@ const projects = await response.json();
 
 ### Authentication
 
-Public endpoints. `POST /auth/register` creates an account, `POST /auth/login` signs in; both
-return a JWT. `GET /auth/me` returns the current user and needs the token.
+Public endpoints. `POST /auth/register` creates an account and `POST /auth/login` signs in. Both
+return a JWT in the body and also set the same token as an `HttpOnly` cookie. `GET /auth/me` returns
+the current user, and `POST /auth/logout` clears the cookie.
 
 #### `POST /api/auth/register`
 
@@ -127,7 +129,7 @@ Same request body. **Response `200`:** `{ "token": "...", "user": { ... } }`.
 
 #### `GET /api/auth/me`
 
-Requires `Authorization: Bearer <token>`.
+Requires a valid token, sent either as `Authorization: Bearer <token>` or through the `token` cookie.
 
 **Response `200`:** `{ "user": { "_id", "email", "createdAt" } }`
 
@@ -135,21 +137,30 @@ Requires `Authorization: Bearer <token>`.
 | --- | --- |
 | `401` | Missing, invalid or expired token |
 
-#### Using the token
+#### `POST /api/auth/logout`
 
-```js
-const { token } = await request('/auth/login', {
-  method: 'POST',
-  body: JSON.stringify({ email, password }),
-});
+Clears the `token` cookie.
 
-fetch('/api/projects', {
-  headers: { Authorization: `Bearer ${token}` },
-});
-```
+**Response `200`:** `{ "message": "Logged out" }`
 
-The token expires after `JWT_EXPIRES_IN` (default 7 days). On a `401`, clear it and send the user
-back to the login screen.
+#### Sending the token
+
+There are two supported options.
+
+1. **Bearer header** — use the token from the login or register response. This is the easiest option
+   in Postman and curl.
+2. **HttpOnly cookie** — the browser stores it automatically after login. Same-origin requests send it
+   by default, so the frontend does not need to read or attach anything:
+
+   ```js
+   fetch('/api/projects', { credentials: 'same-origin' });
+   ```
+
+The cookie is `HttpOnly` so JavaScript cannot read it, `SameSite=Lax` to reduce CSRF risk, and
+`Secure` when `NODE_ENV=production` (serve the app over HTTPS in deployment).
+
+The token expires after `JWT_EXPIRES_IN` (default 7 days). On a `401`, the session is no longer valid:
+call `/auth/logout`, then send the user back to the login screen.
 
 ---
 
