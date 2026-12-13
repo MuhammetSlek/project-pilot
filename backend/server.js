@@ -46,7 +46,7 @@ mongoose
     console.log('Connected to MongoDB');
     app.listen(port, () => {
       console.log(`Server is running on http://localhost:${port}`);
-      console.log(`AI mode: ${isMockMode() ? 'mock (no OpenAI calls)' : 'openai'}`);
+      console.log(`AI mode: ${isMockMode() ? 'mock (no provider calls)' : 'groq'}`);
     });
   })
   .catch((error) => {

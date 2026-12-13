@@ -45,7 +45,7 @@ Ownership means "you are the default person to ask", not "only you may touch it"
    server fault.
 5. **The server is the source of truth.** Client-side validation is for user experience; the
    backend validates again and wins.
-6. **Secrets stay on the server.** The OpenAI key and `MONGO_URI` never appear in frontend code,
+6. **Secrets stay on the server.** The Groq key and `MONGO_URI` never appear in frontend code,
    never in chat, never in Git.
 7. **Ports are shared infrastructure.** Vite `3000`, Express `4000`, proxy `/api`. Do not change
    them without telling the team.
@@ -132,7 +132,7 @@ routes, and restoring the session on refresh. Both sides confirm the storage cho
   block. The `502` message is written to be shown to the user.
 - A mock mode (`MOCK_AI=true`) returns canned tasks with the **same contract**, so the frontend can
   be built without credits. It is development-only and off by default.
-- Never expose the API key or call OpenAI from the browser.
+- Never expose the API key or call Groq from the browser.
 - Backend caps the number of returned tasks (currently 10).
 
 ---
