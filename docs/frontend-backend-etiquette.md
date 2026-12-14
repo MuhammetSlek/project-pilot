@@ -105,14 +105,15 @@ Frontend guarantees:
 
 ## 6. Auth — how it works
 
-The backend side is live: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`,
-bcrypt-hashed passwords and a JWT signed with `JWT_SECRET`.
+The backend side is live: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`,
+`GET /api/auth/me`, bcrypt-hashed passwords and a JWT signed with `JWT_SECRET`.
 
-- Register/login return `{ token, user }`; the frontend stores the token and sends
-  `Authorization: Bearer <token>` on every project and AI request.
-- `401` → token missing/expired → clear it and redirect to login.
+- Register/login return `{ token, user }` and also set the same token as an `HttpOnly` cookie. The
+  frontend can either keep the token in memory and send `Authorization: Bearer <token>`, or rely on
+  the cookie, which the browser sends automatically on same-origin requests.
+- `401` → session missing/expired → clear the session and redirect to login.
 - `403` → authenticated but not allowed → show a message, do not log out.
-- Public endpoints: `/api/auth/register`, `/api/auth/login`, `/api/health`.
+- Public endpoints: `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/health`.
 - Projects belong to their owner; another user's project returns `404`, not `403`.
 - The backend owns token creation and verification; the frontend never invents or edits claims.
 

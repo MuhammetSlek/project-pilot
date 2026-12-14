@@ -55,7 +55,7 @@ These can be reconsidered only once the core application is fully functional and
 | Backend | Node.js + Express 5 |
 | Database | MongoDB Atlas + Mongoose 9 |
 | AI | Groq API (server-side only) |
-| Auth | JWT (backend implemented) |
+| Auth | JWT in an HttpOnly cookie (Bearer also accepted) |
 | Tooling | npm, ESLint, Prettier |
 
 The project follows the structure and development setup of the
@@ -181,16 +181,19 @@ Open http://localhost:3000. Keep both terminals running: Vite forwards every req
 | `MOCK_AI` | `backend/.env` | `true` returns canned task suggestions without calling Groq (development only) |
 | `JWT_SECRET` | `backend/.env` | Long random string used to sign auth tokens |
 | `JWT_EXPIRES_IN` | `backend/.env` | Token lifetime (default `7d`) |
+| `NODE_ENV` | `backend/.env` | Optional; `production` marks the auth cookie `Secure` |
 
 ## API Reference
 
-All routes are prefixed with `/api`. Everything except `/auth/register`, `/auth/login` and
-`/health` requires `Authorization: Bearer <token>`.
+All routes are prefixed with `/api`. Everything except `/auth/register`, `/auth/login`,
+`/auth/logout` and `/health` requires a token, sent as `Authorization: Bearer <token>` or through the
+`token` cookie.
 
 | Method | Route | Description |
 | --- | --- | --- |
-| `POST` | `/auth/register` | Create an account, returns a JWT |
-| `POST` | `/auth/login` | Log in, returns a JWT |
+| `POST` | `/auth/register` | Create an account, returns a JWT and sets the cookie |
+| `POST` | `/auth/login` | Log in, returns a JWT and sets the cookie |
+| `POST` | `/auth/logout` | Clear the auth cookie |
 | `GET` | `/auth/me` | Current user (protected) |
 | `GET` | `/health` | Health check |
 | `GET` | `/projects` | List all projects |
@@ -263,7 +266,7 @@ It is off by default and must be disabled for the final demo.
 - [x] Scaffold the Express API, MongoDB model and project CRUD
 - [x] Add the Groq task-generation endpoint
 - [ ] Frontend UI (owner: Christine)
-- [x] Authentication API (register / login / me with JWT)
+- [x] Authentication API (register / login / logout / me with JWT)
 - [ ] Wire the frontend to authentication
 - [ ] Product backlog and user stories in GitHub Projects
 - [ ] Sprint 1 goal and sprint backlog
