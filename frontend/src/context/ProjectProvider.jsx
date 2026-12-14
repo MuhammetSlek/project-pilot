@@ -4,42 +4,42 @@ import { useAuthContext } from '../hooks/useAuthContext';
 import { ProjectContext } from './projectContext';
 
 export const ProjectProvider = ({ children }) => {
-  const { user, token } = useAuthContext();
+  const { user } = useAuthContext();
 
-  // A new authentication session starts with fresh project and page state.
+  // Reset project and page state when the authenticated user changes.
   return (
-    <ProjectSessionProvider key={token ?? 'logged-out'} user={user} token={token}>
+    <ProjectSessionProvider key={user?._id ?? 'logged-out'} user={user}>
       {children}
     </ProjectSessionProvider>
   );
 };
 
-const ProjectSessionProvider = ({ user, token, children }) => {
+const ProjectSessionProvider = ({ user, children }) => {
   const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(Boolean(user && token));
+  const [loading, setLoading] = useState(Boolean(user));
   const [error, setError] = useState(null);
   const sessionRef = useRef(null);
 
   const refreshProjects = useCallback(async () => {
     const session = sessionRef.current;
-    if (!user || !token || !session?.active || session.token !== token) return;
+    if (!user || !session?.active || session.user !== user) return;
 
     try {
       setError(null);
-      const data = await getProjects(token);
+      const data = await getProjects();
       // Ignore responses from a session that has ended or changed.
       if (session.active) setProjects(data);
     } catch (err) {
       if (session.active) setError(err.message);
     }
-  }, [user, token]);
+  }, [user]);
 
   useEffect(() => {
-    const session = { token, active: true };
+    const session = { user, active: true };
     sessionRef.current = session;
 
-    if (user && token) {
-      getProjects(token)
+    if (user) {
+      getProjects()
         .then((data) => {
           if (session.active) setProjects(data);
         })
@@ -55,7 +55,7 @@ const ProjectSessionProvider = ({ user, token, children }) => {
     return () => {
       session.active = false;
     };
-  }, [user, token]);
+  }, [user]);
 
   return (
     <ProjectContext.Provider value={{ projects, loading, error, refreshProjects }}>

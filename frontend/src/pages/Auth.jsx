@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { useAuthContext } from '../hooks/useAuthContext';
-import { registerUser } from '../services/api';
+import { registerUser, logoutUser } from '../services/api';
 
 const Auth = () => {
+  const location = useLocation();
   const [mode, setMode] = useState('login');
-  const { user, login } = useAuthContext();
+  const { user, login, loading, error: sessionError } = useAuthContext();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -21,12 +22,13 @@ const Auth = () => {
       setError(null);
       setSuccess(null);
       if (mode === 'register') {
-        // Create the account without storing the returned user or JWT.
+        // Registration sets a cookie; clear it to keep the separate login step.
         await registerUser(email, password);
+        await logoutUser();
         setMode('login');
         setSuccess('Welcome to ProjectPilot! Your account is ready. You can now log in.');
       } else {
-        // The provider stores the user and token returned by the API.
+        // The provider stores the user; the browser keeps the HttpOnly cookie.
         await login(email, password);
       }
       setPassword('');
@@ -38,7 +40,9 @@ const Auth = () => {
   };
 
   // Covers successful login and authenticated visits to /auth.
-  if (user) return <Navigate to="/" replace />;
+  if (loading) return <p className="muted">Checking session…</p>;
+  // Direct visits to /auth have no intended destination, so use My Projects.
+  if (user) return <Navigate to={location.state?.from ?? '/'} replace />;
 
   return (
     <section className="auth">
@@ -49,7 +53,7 @@ const Auth = () => {
 
       <form onSubmit={handleSubmit}>
         {success && <p className="success" role="status">{success}</p>}
-        {error && <div className="error" role="alert">{error}</div>}
+        {(error || sessionError) && <div className="error" role="alert">{error || sessionError}</div>}
         <label htmlFor="email">
           Email
           <input

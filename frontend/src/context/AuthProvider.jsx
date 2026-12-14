@@ -1,37 +1,59 @@
-// Architectural decision: in-memory authentication
-//
-// The user and JWT are stored in React state rather than localStorage.
-// This avoids persistent token storage and requires no backend changes.
-//
-// Trade-off: authentication is lost when the page is refreshed.
-// The user must log in again.
-//
-// Future consideration: HttpOnly cookies for persistent authentication,
-// subject to agreement between frontend and backend developers.
-
-import { useState } from 'react';
+// The backend owns the JWT in an HttpOnly cookie. React stores only the user.
+// Restore the current user after refresh before making routing decisions.
+import { useEffect, useState } from 'react';
 import { AuthContext } from './authContext';
-import { loginUser } from '../services/api';
+import { getCurrentUser, loginUser, logoutUser, onSessionExpired } from '../services/api';
 
-// Owns authentication state in memory and shares it with child components.
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!user) return;
+
+    // ProtectedRoute redirects once the expired session is cleared.
+    return onSessionExpired(() => {
+      setUser(null);
+      setError(null);
+    });
+  }, [user]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getCurrentUser()
+      .then((data) => {
+        if (!cancelled) setUser(data.user);
+      })
+      .catch((err) => {
+        // A 401 means there is no valid session; other failures should be visible.
+        if (!cancelled && err.status !== 401) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const login = async (email, password) => {
     const data = await loginUser(email, password);
-    // Keep the backend response in React state; a page refresh clears it.
+    setError(null);
     setUser(data.user);
-    setToken(data.token);
   };
 
-  const logout = () => {
+  const logout = async () => {
+    // Clear local state only after the backend has cleared the cookie.
+    await logoutUser();
+    setError(null);
     setUser(null);
-    setToken(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, error, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,4 +1,3 @@
-import { useAuthContext } from '../hooks/useAuthContext';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import ProgressBar from '../components/ProgressBar';
@@ -13,7 +12,6 @@ import {
 } from '../services/api';
 
 const ProjectDetails = () => {
-  const { token } = useAuthContext();
   const { id } = useParams();
   const navigate = useNavigate();
   const { refreshProjects } = useProjectsContext();
@@ -26,7 +24,7 @@ const ProjectDetails = () => {
   useEffect(() => {
     let cancelled = false;
 
-    getProject(id, token)
+    getProject(id)
       .then((data) => {
         if (!cancelled) {
           setProject(data);
@@ -47,10 +45,10 @@ const ProjectDetails = () => {
     return () => {
       cancelled = true;
     };
-  }, [id, token]);
+  }, [id]);
 
   const handleToggleTask = async (task) => {
-    const updated = await updateTask(id, task._id, { completed: !task.completed }, token);
+    const updated = await updateTask(id, task._id, { completed: !task.completed });
     setProject(updated);
     refreshProjects();
   };
@@ -63,14 +61,14 @@ const ProjectDetails = () => {
       return;
     }
 
-    const updated = await addTask(id, { name: trimmed }, token);
+    const updated = await addTask(id, { name: trimmed });
     setProject(updated);
     setNewTask('');
     refreshProjects();
   };
 
   const handleRemoveTask = async (taskId) => {
-    const updated = await deleteTask(id, taskId, token);
+    const updated = await deleteTask(id, taskId);
     setProject(updated);
     refreshProjects();
   };
@@ -82,7 +80,7 @@ const ProjectDetails = () => {
     }
 
     try {
-      const updated = await updateProject(id, { name }, token);
+      const updated = await updateProject(id, { name });
       setProject(updated);
       refreshProjects();
     } catch (err) {
@@ -95,7 +93,7 @@ const ProjectDetails = () => {
       return;
     }
 
-    await deleteProject(id, token);
+    await deleteProject(id);
     await refreshProjects();
     navigate('/');
   };

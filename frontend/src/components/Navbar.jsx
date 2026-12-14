@@ -4,6 +4,14 @@ import { useAuthContext } from '../hooks/useAuthContext';
 const Navbar = () => {
   const { user, logout } = useAuthContext();
 
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (err) {
+      window.alert(err.message);
+    }
+  };
+
   return (
     <header>
       <div className="container">
@@ -16,7 +24,7 @@ const Navbar = () => {
               <Link to="/">My Projects</Link>
               <Link to="/projects/new">+ New project</Link>
               <span>{user.email}</span>
-              <button className="button ghost" type="button" onClick={logout}>
+              <button className="button ghost" type="button" onClick={handleLogout}>
                 Logout
               </button>
             </>

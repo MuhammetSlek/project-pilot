@@ -1,11 +1,9 @@
-import { useAuthContext } from '../hooks/useAuthContext';
 import { Link } from 'react-router';
 import ProjectCard from '../components/ProjectCard';
 import { useProjectsContext } from '../hooks/useProjectsContext';
 import { deleteProject } from '../services/api';
 
 const MyProjects = () => {
-  const { token } = useAuthContext();
   const { projects, loading, error, refreshProjects } = useProjectsContext();
 
   const handleDelete = async (id) => {
@@ -14,7 +12,7 @@ const MyProjects = () => {
     }
 
     try {
-      await deleteProject(id, token);
+      await deleteProject(id);
       await refreshProjects();
     } catch (err) {
       window.alert(err.message);
