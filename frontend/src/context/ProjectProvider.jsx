@@ -5,8 +5,18 @@ import { ProjectContext } from './projectContext';
 
 export const ProjectProvider = ({ children }) => {
   const { user, token } = useAuthContext();
+
+  // A new authentication session starts with fresh project and page state.
+  return (
+    <ProjectSessionProvider key={token ?? 'logged-out'} user={user} token={token}>
+      {children}
+    </ProjectSessionProvider>
+  );
+};
+
+const ProjectSessionProvider = ({ user, token, children }) => {
   const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(user && token));
   const [error, setError] = useState(null);
   const sessionRef = useRef(null);
 
@@ -27,21 +37,25 @@ export const ProjectProvider = ({ children }) => {
   useEffect(() => {
     const session = { token, active: true };
     sessionRef.current = session;
-    setProjects([]);
-    setError(null);
-    setLoading(Boolean(user && token));
 
     if (user && token) {
-      refreshProjects().finally(() => {
-        if (session.active) setLoading(false);
-      });
+      getProjects(token)
+        .then((data) => {
+          if (session.active) setProjects(data);
+        })
+        .catch((err) => {
+          if (session.active) setError(err.message);
+        })
+        .finally(() => {
+          if (session.active) setLoading(false);
+        });
     }
 
     // Also prevents an unfinished refresh from restoring old project data.
     return () => {
       session.active = false;
     };
-  }, [user, token, refreshProjects]);
+  }, [user, token]);
 
   return (
     <ProjectContext.Provider value={{ projects, loading, error, refreshProjects }}>
