@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import ProgressBar from '../components/ProgressBar';
+import DeleteProjectButton from '../components/DeleteProjectButton';
 import { useProjectsContext } from '../hooks/useProjectsContext';
 import {
   addTask,
@@ -142,10 +143,6 @@ const ProjectDetails = () => {
   };
 
   const handleDeleteProject = async () => {
-    if (!window.confirm('Delete this project and all of its tasks?')) {
-      return;
-    }
-
     await deleteProject(id);
     await refreshProjects();
     navigate('/');
@@ -246,9 +243,12 @@ const ProjectDetails = () => {
         </form>
 
         <div className="form-actions">
-          <button className="button ghost" type="button" onClick={handleDeleteProject}>
-            Delete project
-          </button>
+          <DeleteProjectButton
+            projectName={project.name}
+            onConfirm={handleDeleteProject}
+            label="Delete project"
+            buttonClassName="button danger"
+          />
         </div>
       </div>
     </section>

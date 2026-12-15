@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import ProgressBar from './ProgressBar';
+import DeleteProjectButton from './DeleteProjectButton';
 
 const ProjectCard = ({ project, onDelete }) => {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { completed = 0, total = 0 } = project.progress || {};
 
   return (
@@ -12,12 +15,17 @@ const ProjectCard = ({ project, onDelete }) => {
       <ProgressBar completed={completed} total={total} />
 
       <div className="card-actions">
-        <Link className="button" to={`/projects/${project._id}`}>
-          Open
-        </Link>
-        <button className="button ghost" type="button" onClick={() => onDelete(project._id)}>
-          Delete
-        </button>
+        {!confirmingDelete && (
+          <Link className="button" to={`/projects/${project._id}`}>
+            Open
+          </Link>
+        )}
+        <DeleteProjectButton
+          projectName={project.name}
+          buttonClassName="button danger"
+          onConfirm={() => onDelete(project._id)}
+          onConfirmationChange={setConfirmingDelete}
+        />
       </div>
     </article>
   );

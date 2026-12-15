@@ -70,10 +70,26 @@ Editing is intentionally limited to the project name to keep the scope simple.
 
 | ID | Test scenario | Expected result | Status |
 |---|---|---|---|
-| EDT-01 | Edit and save project name | Updated name displayed in Project Details and My Projects | ✅ Pass |
-| EDT-02 | Edit project name and click Cancel | Editor closes; original name remains unchanged | ✅ Pass |
-| EDT-03 | Save an empty project name | Required field validation displayed | ✅ Pass |
-| EDT-04 | Remove session cookie before clicking Edit project | Editor does not open; redirect to `/auth` | ✅ Pass |
-| EDT-05 | Remove session cookie while editing, then click Save | Update rejected; redirect to `/auth` | ✅ Pass |
+| EDT-01 | Edit and save name | Name updated in both project views | ✅ Pass |
+| EDT-02 | Cancel editing | Original name retained | ✅ Pass |
+| EDT-03 | Save empty name | Required field validation | ✅ Pass |
+| EDT-04 | Remove cookie before editing | Editor blocked; redirect to `/auth` | ✅ Pass |
+| EDT-05 | Remove cookie before saving | Update rejected; redirect to `/auth` | ✅ Pass |
 
 **Note:** Network failure testing is outside the scope of this test section.
+
+## 7. Inline project deletion confirmation
+
+**Date:** 15 December 2026
+
+Both project views reuse the same deletion confirmation component.
+
+| ID | Test scenario | Expected result | Status |
+|---|---|---|---|
+| DEL-01 | Click Delete in My Projects | Inline confirmation displayed | ✅ Pass |
+| DEL-02 | Click Delete in Project Details | Inline confirmation displayed | ✅ Pass |
+| DEL-03 | Confirm project deletion | Project removed | ✅ Pass |
+| DEL-04 | Cancel deletion | Project retained | ✅ Pass |
+| DEL-05 | Remove cookie before confirmation | Confirmation blocked; redirect to `/auth` | ✅ Pass |
+
+**Note:** Individual task deletion and network failure testing are outside the scope of this test section.
