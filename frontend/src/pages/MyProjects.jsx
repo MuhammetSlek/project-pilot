@@ -7,16 +7,8 @@ const MyProjects = () => {
   const { projects, loading, error, refreshProjects } = useProjectsContext();
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this project and all of its tasks?')) {
-      return;
-    }
-
-    try {
-      await deleteProject(id);
-      await refreshProjects();
-    } catch (err) {
-      window.alert(err.message);
-    }
+    await deleteProject(id);
+    await refreshProjects();
   };
 
   if (loading) {

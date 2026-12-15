@@ -104,6 +104,11 @@ button.button {
   color: var(--error);
 }
 
+.button.danger {
+  background: #B83C3C;
+  color: #fff;
+}
+
 .button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -252,6 +257,10 @@ textarea {
 .completed {
   text-decoration: line-through;
   color: var(--muted);
+}
+
+.auth .success {
+  color: #15803d;
 }
 
 div.error {
