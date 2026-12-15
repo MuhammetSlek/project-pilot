@@ -61,3 +61,19 @@ See [Architecture Decisions](architecture-decisions.md).
 | AUT-01 | View own projects | Own projects displayed | ✅ Pass |
 | AUT-02 | Log in as another user | Previous user's projects not displayed | ✅ Pass |
 | AUT-03 | Directly access another user's project URL | Access denied | ✅ Pass |
+
+## 6. Inline project editing
+
+**Date:** 15 December 2026
+
+Editing is intentionally limited to the project name to keep the scope simple.
+
+| ID | Test scenario | Expected result | Status |
+|---|---|---|---|
+| EDT-01 | Edit and save project name | Updated name displayed in Project Details and My Projects | ✅ Pass |
+| EDT-02 | Edit project name and click Cancel | Editor closes; original name remains unchanged | ✅ Pass |
+| EDT-03 | Save an empty project name | Required field validation displayed | ✅ Pass |
+| EDT-04 | Remove session cookie before clicking Edit project | Editor does not open; redirect to `/auth` | ✅ Pass |
+| EDT-05 | Remove session cookie while editing, then click Save | Update rejected; redirect to `/auth` | ✅ Pass |
+
+**Note:** Network failure testing is outside the scope of this test section.

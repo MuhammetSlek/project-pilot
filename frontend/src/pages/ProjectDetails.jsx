@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import ProgressBar from '../components/ProgressBar';
 import { useProjectsContext } from '../hooks/useProjectsContext';
@@ -7,6 +7,7 @@ import {
   deleteProject,
   deleteTask,
   getProject,
+  getCurrentUser,
   updateProject,
   updateTask,
 } from '../services/api';
@@ -20,6 +21,14 @@ const ProjectDetails = () => {
   const [newTask, setNewTask] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState('');
+  const [editPending, setEditPending] = useState(null);
+  const [editError, setEditError] = useState(null);
+  const editControllerRef = useRef(null);
+
+  // Abandoned session checks must not open the editor or expire a newer session.
+  useEffect(() => () => editControllerRef.current?.abort(), [id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,19 +82,63 @@ const ProjectDetails = () => {
     refreshProjects();
   };
 
+  // Editing intentionally covers only the project name to keep the scope simple.
   const handleEditProject = async () => {
-    const name = window.prompt('Project name', project.name);
-    if (name === null) {
+    if (editPending) return;
+
+    const controller = new AbortController();
+    editControllerRef.current = controller;
+    setEditPending('checking');
+    setEditError(null);
+
+    try {
+      await getCurrentUser({ signal: controller.signal });
+      if (!controller.signal.aborted) {
+        setDraftName(project.name);
+        setEditing(true);
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) setEditError(err.message);
+    } finally {
+      if (!controller.signal.aborted) setEditPending(null);
+    }
+  };
+
+  const handleSaveProjectName = async (event) => {
+    event.preventDefault();
+    if (editPending) return;
+
+    const name = draftName.trim();
+    if (!name) {
+      setEditError('Project name cannot be empty');
       return;
     }
 
+    const controller = editControllerRef.current;
+    setEditPending('saving');
+    setEditError(null);
+
     try {
       const updated = await updateProject(id, { name });
-      setProject(updated);
-      refreshProjects();
+      if (!controller.signal.aborted) {
+        setProject(updated);
+        setEditing(false);
+        setDraftName('');
+        refreshProjects();
+      }
     } catch (err) {
-      window.alert(err.message);
+      if (!controller.signal.aborted) setEditError(err.message);
+    } finally {
+      if (!controller.signal.aborted) setEditPending(null);
     }
+  };
+
+  const handleCancelEdit = () => {
+    editControllerRef.current?.abort();
+    setEditing(false);
+    setDraftName('');
+    setEditError(null);
+    setEditPending(null);
   };
 
   const handleDeleteProject = async () => {
@@ -120,10 +173,36 @@ const ProjectDetails = () => {
           <h1>{project.name}</h1>
           <p className="muted">{project.description || 'No description yet.'}</p>
         </div>
-        <button className="button ghost" type="button" onClick={handleEditProject}>
-          Edit project
-        </button>
+        {!editing && (
+          <button className="button" type="button" onClick={handleEditProject} disabled={Boolean(editPending)}>
+            {editPending === 'checking' ? 'Checking session…' : 'Edit project'}
+          </button>
+        )}
       </div>
+
+      {editError && <div className="error" role="alert">{editError}</div>}
+      {editing && (
+        <form className="form-card" onSubmit={handleSaveProjectName}>
+          <label htmlFor="edit-project-name">
+            Project name
+            <input
+              id="edit-project-name"
+              value={draftName}
+              onChange={(event) => setDraftName(event.target.value)}
+              disabled={editPending === 'saving'}
+              required
+            />
+          </label>
+          <div className="form-actions">
+            <button className="button" type="submit" disabled={Boolean(editPending)}>
+              {editPending === 'saving' ? 'Saving…' : 'Save'}
+            </button>
+            <button className="button ghost" type="button" onClick={handleCancelEdit} disabled={Boolean(editPending)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="form-card">
         <ProgressBar completed={completed} total={total} />
