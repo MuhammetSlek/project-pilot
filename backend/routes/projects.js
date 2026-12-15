@@ -13,6 +13,7 @@ const {
 const { requireAuth } = require('../middleware/authMiddleware');
 
 // Every project route belongs to the signed-in user.
+// The :id segment accepts either the project _id or its slug.
 router.use(requireAuth);
 
 router.get('/', getProjects);

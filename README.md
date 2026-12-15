@@ -198,8 +198,8 @@ All routes are prefixed with `/api`. Everything except `/auth/register`, `/auth/
 | `GET` | `/health` | Health check |
 | `GET` | `/projects` | List all projects |
 | `POST` | `/projects` | Create a project with optional tasks |
-| `GET` | `/projects/:id` | Get one project with its tasks |
-| `PATCH` | `/projects/:id` | Rename a project or change its description |
+| `GET` | `/projects/:id` | Get one project with its tasks (accepts `_id` or `slug`) |
+| `PATCH` | `/projects/:id` | Rename a project or change its description (regenerates the slug) |
 | `DELETE` | `/projects/:id` | Delete a project and its tasks |
 | `POST` | `/projects/:id/tasks` | Add a task to a project |
 | `PATCH` | `/projects/:id/tasks/:taskId` | Rename a task or toggle it complete |
@@ -212,6 +212,7 @@ Example response for a project:
 {
   "_id": "6750f1c2a9b4c3d4e5f60718",
   "name": "My portfolio website",
+  "slug": "my-portfolio-website",
   "description": "Build a personal portfolio website.",
   "tasks": [
     { "_id": "6750f1c2a9b4c3d4e5f60719", "name": "Define the project scope", "completed": true }
@@ -221,6 +222,19 @@ Example response for a project:
   "updatedAt": "2026-12-10T09:00:00.000Z"
 }
 ```
+
+Project URLs use a readable `slug` derived from the project name (for example `my-portfolio-website`)
+instead of the MongoDB id. Slugs are unique per user, get a `-2` suffix on a clash, and are regenerated
+when a project is renamed. Existing projects need the one-time backfill before starting the updated
+server:
+
+```bash
+cd backend
+node scripts/backfill-project-slugs.js
+```
+
+Any project endpoint accepts either the `_id` or the `slug` in the last URL segment, so the old URLs
+keep working while the frontend switches to slugs.
 
 ## AI Task Generation
 

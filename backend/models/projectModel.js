@@ -28,6 +28,11 @@ const projectSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    slug: {
+      type: String,
+      required: true,
+      trim: true,
+    },
     description: {
       type: String,
       default: '',
@@ -37,6 +42,9 @@ const projectSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// A slug only needs to be unique within one user's projects.
+projectSchema.index({ user: 1, slug: 1 }, { unique: true });
 
 // Progress is derived rather than stored, so it can never drift from the tasks.
 projectSchema.virtual('progress').get(function () {

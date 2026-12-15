@@ -1,7 +1,19 @@
-const mongoose = require('mongoose');
 const Project = require('../models/projectModel');
+const { uniqueProjectSlug } = require('../services/slugService');
 
-const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i;
+
+const isObjectId = (value) => OBJECT_ID_PATTERN.test(String(value || ''));
+
+// Project routes accept either the MongoDB _id or the project slug.
+const findUserProject = (idOrSlug, userId) => {
+  const value = String(idOrSlug || '');
+  const query = isObjectId(value)
+    ? { _id: value, user: userId }
+    : { slug: value.toLowerCase(), user: userId };
+
+  return Project.findOne(query);
+};
 
 // GET /api/projects
 const getProjects = async (req, res, next) => {
@@ -13,14 +25,10 @@ const getProjects = async (req, res, next) => {
   }
 };
 
-// GET /api/projects/:id
+// GET /api/projects/:id (id or slug)
 const getProject = async (req, res, next) => {
   try {
-    if (!isValidId(req.params.id)) {
-      return res.status(400).json({ error: 'Invalid project id' });
-    }
-
-    const project = await Project.findOne({ _id: req.params.id, user: req.user._id });
+    const project = await findUserProject(req.params.id, req.user._id);
 
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });
@@ -35,15 +43,19 @@ const getProject = async (req, res, next) => {
 // POST /api/projects
 const createProject = async (req, res, next) => {
   try {
-    const { name, description, tasks = [] } = req.body;
+    const { description, tasks = [] } = req.body;
+    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
 
-    if (!name || !name.trim()) {
+    if (!name) {
       return res.status(400).json({ error: 'Project name is required' });
     }
 
+    const slug = await uniqueProjectSlug(req.user._id, name);
+
     const project = await Project.create({
       user: req.user._id,
-      name: name.trim(),
+      name,
+      slug,
       description: (description || '').trim(),
       tasks: tasks
         .filter((task) => task && String(task.name || '').trim())
@@ -59,33 +71,30 @@ const createProject = async (req, res, next) => {
   }
 };
 
-// PATCH /api/projects/:id
+// PATCH /api/projects/:id (id or slug)
 const updateProject = async (req, res, next) => {
   try {
-    if (!isValidId(req.params.id)) {
-      return res.status(400).json({ error: 'Invalid project id' });
+    const project = await findUserProject(req.params.id, req.user._id);
+
+    if (!project) {
+      return res.status(404).json({ error: 'Project not found' });
     }
 
-    const updates = {};
     if (typeof req.body.name === 'string') {
-      if (!req.body.name.trim()) {
+      const name = req.body.name.trim();
+      if (!name) {
         return res.status(400).json({ error: 'Project name cannot be empty' });
       }
-      updates.name = req.body.name.trim();
+      if (name !== project.name) {
+        project.name = name;
+        project.slug = await uniqueProjectSlug(req.user._id, name, project._id);
+      }
     }
     if (typeof req.body.description === 'string') {
-      updates.description = req.body.description.trim();
+      project.description = req.body.description.trim();
     }
 
-    const project = await Project.findOneAndUpdate(
-      { _id: req.params.id, user: req.user._id },
-      { $set: updates },
-      { new: true, runValidators: true },
-    );
-
-    if (!project) {
-      return res.status(404).json({ error: 'Project not found' });
-    }
+    await project.save();
 
     res.status(200).json(project);
   } catch (error) {
@@ -93,21 +102,16 @@ const updateProject = async (req, res, next) => {
   }
 };
 
-// DELETE /api/projects/:id
+// DELETE /api/projects/:id (id or slug)
 const deleteProject = async (req, res, next) => {
   try {
-    if (!isValidId(req.params.id)) {
-      return res.status(400).json({ error: 'Invalid project id' });
-    }
-
-    const project = await Project.findOneAndDelete({
-      _id: req.params.id,
-      user: req.user._id,
-    });
+    const project = await findUserProject(req.params.id, req.user._id);
 
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });
     }
+
+    await project.deleteOne();
 
     res.status(200).json(project);
   } catch (error) {
@@ -115,23 +119,22 @@ const deleteProject = async (req, res, next) => {
   }
 };
 
-// POST /api/projects/:id/tasks
+// POST /api/projects/:id/tasks (id or slug)
 const addTask = async (req, res, next) => {
   try {
-    if (!isValidId(req.params.id)) {
-      return res.status(400).json({ error: 'Invalid project id' });
-    }
-    if (!req.body.name || !req.body.name.trim()) {
+    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+
+    if (!name) {
       return res.status(400).json({ error: 'Task name is required' });
     }
 
-    const project = await Project.findOne({ _id: req.params.id, user: req.user._id });
+    const project = await findUserProject(req.params.id, req.user._id);
 
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });
     }
 
-    project.tasks.push({ name: req.body.name.trim() });
+    project.tasks.push({ name });
     await project.save();
 
     res.status(201).json(project);
@@ -140,14 +143,14 @@ const addTask = async (req, res, next) => {
   }
 };
 
-// PATCH /api/projects/:id/tasks/:taskId
+// PATCH /api/projects/:id/tasks/:taskId (project id or slug)
 const updateTask = async (req, res, next) => {
   try {
-    if (!isValidId(req.params.id) || !isValidId(req.params.taskId)) {
-      return res.status(400).json({ error: 'Invalid project or task id' });
+    if (!isObjectId(req.params.taskId)) {
+      return res.status(400).json({ error: 'Invalid task id' });
     }
 
-    const project = await Project.findOne({ _id: req.params.id, user: req.user._id });
+    const project = await findUserProject(req.params.id, req.user._id);
 
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });
@@ -177,14 +180,14 @@ const updateTask = async (req, res, next) => {
   }
 };
 
-// DELETE /api/projects/:id/tasks/:taskId
+// DELETE /api/projects/:id/tasks/:taskId (project id or slug)
 const deleteTask = async (req, res, next) => {
   try {
-    if (!isValidId(req.params.id) || !isValidId(req.params.taskId)) {
-      return res.status(400).json({ error: 'Invalid project or task id' });
+    if (!isObjectId(req.params.taskId)) {
+      return res.status(400).json({ error: 'Invalid task id' });
     }
 
-    const project = await Project.findOne({ _id: req.params.id, user: req.user._id });
+    const project = await findUserProject(req.params.id, req.user._id);
 
     if (!project) {
       return res.status(404).json({ error: 'Project not found' });

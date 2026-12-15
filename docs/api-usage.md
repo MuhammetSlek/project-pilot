@@ -64,6 +64,7 @@ const projects = await response.json();
   "_id": "6750f1c2a9b4c3d4e5f60718",
   "user": "6750f1c2a9b4c3d4e5f60700",
   "name": "My portfolio website",
+  "slug": "my-portfolio-website",
   "description": "Build a personal portfolio website.",
   "tasks": [
     {
@@ -79,6 +80,27 @@ const projects = await response.json();
   "updatedAt": "2026-12-10T09:00:00.000Z"
 }
 ```
+
+### Project slug
+
+Every project has a `slug` next to its `_id`: a lowercase, URL-safe version of the project name.
+
+| Project name | Slug |
+| --- | --- |
+| `My portfolio website` | `my-portfolio-website` |
+| `Übung & Test` | `ubung-test` |
+| `Projekt: Version 2!` | `projekt-version-2` |
+| `!!!` | `project` |
+
+Rules:
+
+- Lowercased, accents stripped, and any run of characters other than letters and numbers becomes one
+  hyphen. Leading and trailing hyphens are removed, maximum 60 characters.
+- If the user already has a project with that slug, `-2`, `-3`, ... is appended.
+- Slugs are unique per user, not globally, so two users can both own `my-portfolio-website`.
+- Renaming a project regenerates its slug.
+- Every project endpoint accepts either the `_id` or the `slug` in place of `:id`, for example
+  `GET /api/projects/my-portfolio-website` or `GET /api/projects/6750f1c2a9b4c3d4e5f60718`.
 
 ### Progress
 
@@ -185,6 +207,7 @@ List all projects, newest first.
   {
     "_id": "6750f1c2a9b4c3d4e5f60718",
     "name": "My portfolio website",
+    "slug": "my-portfolio-website",
     "description": "Build a personal portfolio website.",
     "tasks": [],
     "progress": { "completed": 0, "total": 0, "percent": 0 },
@@ -217,7 +240,7 @@ Create a project, optionally with its first tasks.
 
 | Field | Required | Notes |
 | --- | --- | --- |
-| `name` | yes | Trimmed; empty is rejected |
+| `name` | yes | Trimmed; empty is rejected. The `slug` is generated from it |
 | `description` | no | Defaults to `""` |
 | `tasks` | no | Array of `{ name, completed? }`; tasks without a name are ignored |
 
@@ -236,20 +259,22 @@ Create a project, optionally with its first tasks.
 
 ### `GET /api/projects/:id`
 
+`:id` can be the project `_id` or its `slug`.
+
 **Response `200`:** one project.
 
 **Errors:**
 
 | Status | When |
 | --- | --- |
-| `400` | `id` is not a valid ObjectId |
-| `404` | No project with that id |
+| `404` | No project with that id or slug |
 
 ---
 
 ### `PATCH /api/projects/:id`
 
-Rename a project or change its description. Only send the fields you want to change.
+Rename a project or change its description. Only send the fields you want to change. `:id` accepts
+the project `_id` or `slug`.
 
 **Request:**
 
@@ -257,27 +282,28 @@ Rename a project or change its description. Only send the fields you want to cha
 { "name": "My portfolio", "description": "Updated description" }
 ```
 
-**Response `200`:** the updated project.
+**Response `200`:** the updated project, including its regenerated `slug` when the name changed.
 
-**Errors:** `400` invalid id or blank name, `404` not found.
+**Errors:** `400` blank name, `404` not found.
 
-> `PATCH` does not touch the task list.
+> `PATCH` does not touch the task list. Renaming changes the project's URL, so read the new `slug`
+> from the response.
 
 ---
 
 ### `DELETE /api/projects/:id`
 
-Delete a project and all of its tasks.
+Delete a project and all of its tasks. `:id` accepts the project `_id` or `slug`.
 
 **Response `200`:** the deleted project (useful for undo messages or logging).
 
-**Errors:** `400` invalid id, `404` not found.
+**Errors:** `404` not found.
 
 ---
 
 ### `POST /api/projects/:id/tasks`
 
-Add one task to a project.
+Add one task to a project. `:id` accepts the project `_id` or `slug`.
 
 **Request:**
 
@@ -292,14 +318,14 @@ Add one task to a project.
 
 | Status | When |
 | --- | --- |
-| `400` | Invalid project id, or blank/missing task name |
+| `400` | Blank/missing task name |
 | `404` | Project not found |
 
 ---
 
 ### `PATCH /api/projects/:id/tasks/:taskId`
 
-Rename a task and/or mark it complete.
+Rename a task and/or mark it complete. `:id` accepts the project `_id` or `slug`.
 
 **Request:**
 
@@ -314,15 +340,17 @@ Rename a task and/or mark it complete.
 **Response `200`:** the **updated project**. Task ids stay stable, so you can find the changed task
 by `_id`.
 
-**Errors:** `400` invalid project/task id or blank name, `404` project or task not found.
+**Errors:** `400` invalid task id or blank name, `404` project or task not found.
 
 ---
 
 ### `DELETE /api/projects/:id/tasks/:taskId`
 
+`:id` accepts the project `_id` or `slug`.
+
 **Response `200`:** the **updated project**.
 
-**Errors:** `400` invalid id, `404` project or task not found.
+**Errors:** `400` invalid task id, `404` project or task not found.
 
 ---
 
@@ -469,7 +497,7 @@ message such as "Cannot reach the server."
 2. Create a request: `GET http://localhost:4000/api/health`.
 3. For writes, set the body to **raw → JSON** and add
    `Content-Type: application/json`.
-4. Create a project, copy its `_id`, and use it in the task endpoints.
+4. Create a project, then use either its `_id` or its `slug` in the task endpoints.
 5. Test at least one bad case: blank `name` → expect `400`.
 
 Save the collection to the repo later so everyone uses the same requests.
