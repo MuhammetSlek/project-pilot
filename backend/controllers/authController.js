@@ -1,7 +1,9 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/userModel');
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_PATTERN = /^[a-z0-9._-]{3,30}$/;
+const USERNAME_MESSAGE =
+  'Username must be 3 to 30 characters using only letters, numbers, dots, underscores or hyphens';
 const COOKIE_NAME = 'token';
 const DEFAULT_EXPIRY = '7d';
 
@@ -12,7 +14,7 @@ const signToken = (user) =>
 
 const publicUser = (user) => ({
   _id: user._id,
-  email: user.email,
+  username: user.username,
   createdAt: user.createdAt,
 });
 
@@ -50,29 +52,57 @@ const sendSession = (res, status, user) => {
 // POST /api/auth/register
 const register = async (req, res, next) => {
   try {
-    const email = (req.body.email || '').trim().toLowerCase();
-    const password = req.body.password || '';
+    const username = String(req.body.username || '').trim().toLowerCase();
+    const password = String(req.body.password || '');
+    const confirmPassword = String(req.body.confirmPassword || '');
 
-    if (!EMAIL_PATTERN.test(email)) {
-      return res.status(400).json({ error: 'A valid email is required' });
+    if (!username) {
+      return res.status(400).json({ error: 'Username is required', field: 'username' });
+    }
+
+    if (!USERNAME_PATTERN.test(username)) {
+      return res.status(400).json({ error: USERNAME_MESSAGE, field: 'username' });
     }
 
     if (password.length < 8) {
-      return res.status(400).json({ error: 'Password must be at least 8 characters' });
+      return res.status(400).json({
+        error: 'Password must be at least 8 characters',
+        field: 'password',
+      });
     }
 
-    const existing = await User.findOne({ email });
+    if (!confirmPassword) {
+      return res.status(400).json({
+        error: 'Please confirm your password',
+        field: 'confirmPassword',
+      });
+    }
+
+    if (confirmPassword !== password) {
+      return res.status(400).json({
+        error: 'Passwords do not match',
+        field: 'confirmPassword',
+      });
+    }
+
+    const existing = await User.findOne({ username });
     if (existing) {
-      return res.status(409).json({ error: 'An account with this email already exists' });
+      return res.status(409).json({
+        error: 'This username is already taken',
+        field: 'username',
+      });
     }
 
-    const user = await User.create({ email, password });
+    const user = await User.create({ username, password });
 
     return sendSession(res, 201, user);
   } catch (error) {
     // Unique index race condition.
     if (error.code === 11000) {
-      return res.status(409).json({ error: 'An account with this email already exists' });
+      return res.status(409).json({
+        error: 'This username is already taken',
+        field: 'username',
+      });
     }
     next(error);
   }
@@ -81,23 +111,23 @@ const register = async (req, res, next) => {
 // POST /api/auth/login
 const login = async (req, res, next) => {
   try {
-    const email = (req.body.email || '').trim().toLowerCase();
-    const password = req.body.password || '';
+    const username = String(req.body.username || '').trim().toLowerCase();
+    const password = String(req.body.password || '');
 
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required' });
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password are required' });
     }
 
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ username }).select('+password');
 
     if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return res.status(401).json({ error: 'Invalid username or password' });
     }
 
     const matches = await user.comparePassword(password);
 
     if (!matches) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return res.status(401).json({ error: 'Invalid username or password' });
     }
 
     return sendSession(res, 200, user);

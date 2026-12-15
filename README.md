@@ -81,6 +81,7 @@ project-pilot/
 │   │   ├── ai.js
 │   │   ├── auth.js
 │   │   └── projects.js
+│   ├── scripts/                 # One-off database migrations
 │   ├── services/                # AI providers and external integrations
 │   │   ├── aiService.js         # Picks mock or Groq
 │   │   ├── mockAiService.js     # Development mock (no API calls)
@@ -158,6 +159,21 @@ npm run dev
 The API starts at http://localhost:4000 after a successful MongoDB connection. Check it with
 http://localhost:4000/api/health.
 
+### Migrating existing email accounts
+
+Accounts now use a `username` instead of an email address. Run the one-time migration before
+starting the updated server:
+
+```bash
+cd backend
+npm run migrate:usernames
+```
+
+The script derives a username from each existing email address (the part before `@`, lowercased and
+URL-safe), keeps every `_id` so projects and existing sessions stay valid, removes the `email`
+field, drops the old unique email index and adds a unique username index. Empty test accounts with
+no projects are removed.
+
 ### Running the frontend
 
 Open a second terminal:
@@ -188,6 +204,10 @@ Open http://localhost:3000. Keep both terminals running: Vite forwards every req
 All routes are prefixed with `/api`. Everything except `/auth/register`, `/auth/login`,
 `/auth/logout` and `/health` requires a token, sent as `Authorization: Bearer <token>` or through the
 `token` cookie.
+
+Accounts use a `username` and password only; no email address is stored. Registration also requires
+`confirmPassword`, and validation errors include a `field` name so the frontend can show the message
+under the right input. See [`docs/api-usage.md`](docs/api-usage.md) for the full contract.
 
 | Method | Route | Description |
 | --- | --- | --- |

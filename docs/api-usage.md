@@ -44,7 +44,8 @@ const projects = await response.json();
 - **Format:** JSON in, JSON out. Send `Content-Type: application/json`.
 - **IDs:** strings in `_id` (MongoDB ObjectId). An extra `id` field may also appear — ignore it.
 - **Dates:** ISO 8601 strings, e.g. `"2026-12-10T09:00:00.000Z"`. Use `date-fns` to format.
-- **Errors:** always `{ "error": "message" }`.
+- **Errors:** always `{ "error": "message" }`. Field validation errors also include `"field"`,
+  naming the input the message belongs to (for example `"confirmPassword"`).
 - **Extra fields:** `__v`, `id` and future additions may appear. The frontend must ignore fields it
   does not use.
 - **Auth:** public endpoints are `/auth/register`, `/auth/login`, `/auth/logout` and `/health`. Every
@@ -56,6 +57,18 @@ const projects = await response.json();
 ---
 
 ## 3. Data shapes
+
+### User
+
+```json
+{
+  "_id": "6750f1c2a9b4c3d4e5f60700",
+  "username": "muhammed",
+  "createdAt": "2026-12-10T09:00:00.000Z"
+}
+```
+
+Accounts have a `username` only. No email address is collected or stored.
 
 ### Project
 
@@ -98,10 +111,19 @@ Public endpoints. `POST /auth/register` creates an account and `POST /auth/login
 return a JWT in the body and also set the same token as an `HttpOnly` cookie. `GET /auth/me` returns
 the current user, and `POST /auth/logout` clears the cookie.
 
+Accounts use a **username**, not an email address. Usernames are stored in lowercase, are 3 to 30
+characters long, and may contain letters, numbers, dots, underscores and hyphens. Registration also
+requires `confirmPassword`. Login compares the username in lowercase, so `Muhammed` and `muhammed`
+are the same account.
+
 #### `POST /api/auth/register`
 
 ```json
-{ "email": "you@example.com", "password": "at-least-8-chars" }
+{
+  "username": "muhammed",
+  "password": "at-least-8-chars",
+  "confirmPassword": "at-least-8-chars"
+}
 ```
 
 **Response `201`:**
@@ -109,29 +131,43 @@ the current user, and `POST /auth/logout` clears the cookie.
 ```json
 {
   "token": "eyJhbGciOi...",
-  "user": { "_id": "...", "email": "you@example.com", "createdAt": "2026-12-10T09:00:00.000Z" }
+  "user": { "_id": "...", "username": "muhammed", "createdAt": "2026-12-10T09:00:00.000Z" }
 }
 ```
 
-| Status | When |
-| --- | --- |
-| `400` | Invalid email, or password shorter than 8 characters |
-| `409` | Email already registered |
+Validation errors include `field`, so the frontend can show the message next to the right input:
+
+```json
+{ "error": "Passwords do not match", "field": "confirmPassword" }
+```
+
+| Status | `field` | When |
+| --- | --- | --- |
+| `400` | `username` | Missing, or not 3 to 30 valid characters |
+| `400` | `password` | Password shorter than 8 characters |
+| `400` | `confirmPassword` | Missing (`"Please confirm your password"`) or different from `password` (`"Passwords do not match"`) |
+| `409` | `username` | Username already taken (`"This username is already taken"`) |
+
+The mismatch message belongs directly under the password confirmation field in the form.
 
 #### `POST /api/auth/login`
 
-Same request body. **Response `200`:** `{ "token": "...", "user": { ... } }`.
+```json
+{ "username": "muhammed", "password": "at-least-8-chars" }
+```
+
+**Response `200`:** `{ "token": "...", "user": { ... } }`.
 
 | Status | When |
 | --- | --- |
-| `400` | Email or password missing |
-| `401` | Invalid email or password |
+| `400` | `"Username and password are required"` |
+| `401` | `"Invalid username or password"` |
 
 #### `GET /api/auth/me`
 
 Requires a valid token, sent either as `Authorization: Bearer <token>` or through the `token` cookie.
 
-**Response `200`:** `{ "user": { "_id", "email", "createdAt" } }`
+**Response `200`:** `{ "user": { "_id", "username", "createdAt" } }`
 
 | Status | When |
 | --- | --- |
@@ -457,7 +493,7 @@ message such as "Cannot reach the server."
 | `401` | Not authenticated | Clear the token, redirect to login |
 | `403` | Forbidden | Show "not allowed" |
 | `404` | Not found | Show "not found" or go back |
-| `409` | Conflict | Email already registered |
+| `409` | Conflict | Username already taken |
 | `500` | Server error | Generic message; check backend logs |
 | `502` | Upstream (Groq) failed | Let the user continue manually |
 
@@ -495,7 +531,7 @@ Save the collection to the repo later so everyone uses the same requests.
 
 ## 10. What is not built yet
 
-- Frontend login/register wiring, token storage and protected routes.
+- Frontend updates for username accounts and the password confirmation field (owner: Christine).
 - Pagination, search and filtering.
 - Automated tests.
 

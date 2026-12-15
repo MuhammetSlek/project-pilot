@@ -90,7 +90,9 @@ then remove the old one. Two small PRs instead of one outage.
 Backend guarantees:
 
 - Every failure returns JSON with an `error` string.
-- `400` messages are safe to show to the user ("Project name is required").
+- `400` messages are safe to show to the user ("Project name is required"). Auth field errors also
+  return `"field"` (for example `"confirmPassword"`), so the frontend can place the message under the
+  matching input.
 - `500` messages are generic ("Internal server error"); details go to the server log, not the
   browser.
 - Validation happens on the server even if the frontend already checked.
@@ -116,10 +118,11 @@ The backend side is live: `POST /api/auth/register`, `POST /api/auth/login`, `PO
 - Public endpoints: `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/health`.
 - Projects belong to their owner; another user's project returns `404`, not `403`.
 - The backend owns token creation and verification; the frontend never invents or edits claims.
-
-Still frontend work: the auth context, wiring the existing Auth page to the endpoints, protected
-routes, and restoring the session on refresh. Both sides confirm the storage choice
-(memory vs `localStorage`) before implementing.
+- Accounts use a `username` only; no email address is collected or stored. `POST /api/auth/register`
+  requires `confirmPassword` and returns `{ error, field }` when a field is invalid, so the frontend
+  can show `"Passwords do not match"` directly under the confirmation field.
+- Still frontend work: the Auth page and Navbar need to use `username` and `confirmPassword`
+  instead of `email`. The API contract is in `api-usage.md`.
 
 ---
 

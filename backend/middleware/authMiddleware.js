@@ -24,7 +24,7 @@ const requireAuth = async (req, res, next) => {
     }
 
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(payload.sub).select('_id email createdAt');
+    const user = await User.findById(payload.sub).select('_id username createdAt');
 
     if (!user) {
       return res.status(401).json({ error: 'Authentication required' });
