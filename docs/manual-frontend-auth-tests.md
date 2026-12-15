@@ -103,3 +103,17 @@ Both project views reuse the same deletion confirmation component.
 | LGT-01 | Click Logout | Redirect to `/auth` | ✅ Pass |
 
 **Note:** Logout failure simulation is outside the scope of manual testing. Inline error handling has not been manually verified.
+
+## 9. Protected 404 page
+
+**Date:** 15 December 2026
+
+Tested using the non-existent route `/banana`.
+
+| ID | Test scenario | Expected result | Status |
+|---|---|---|---|
+| 404-01 | Visit `/banana` while logged in | 404 page displayed | ✅ Pass |
+| 404-02 | Visit `/banana` while logged out | Redirect to `/auth` | ✅ Pass |
+| 404-03 | Log in after redirection | Return to `/banana`; 404 page displayed | ✅ Pass |
+
+The existing authentication and login redirect behaviour is preserved.
