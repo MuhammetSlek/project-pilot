@@ -1,14 +1,17 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAuthContext } from '../hooks/useAuthContext';
 
 const Navbar = () => {
   const { user, logout } = useAuthContext();
+  const [logoutError, setLogoutError] = useState(null);
 
   const handleLogout = async () => {
+    setLogoutError(null);
     try {
       await logout();
     } catch (err) {
-      window.alert(err.message);
+      setLogoutError(err.message);
     }
   };
 
@@ -33,6 +36,7 @@ const Navbar = () => {
           )}
         </nav>
       </div>
+      {logoutError && <div className="error" role="alert">{logoutError}</div>}
     </header>
   );
 };

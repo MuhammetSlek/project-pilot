@@ -93,3 +93,13 @@ Both project views reuse the same deletion confirmation component.
 | DEL-05 | Remove cookie before confirmation | Confirmation blocked; redirect to `/auth` | ✅ Pass |
 
 **Note:** Individual task deletion and network failure testing are outside the scope of this test section.
+
+## 8. Inline logout error handling
+
+**Date:** 15 December 2026
+
+| ID | Test scenario | Expected result | Status |
+|---|---|---|---|
+| LGT-01 | Click Logout | Redirect to `/auth` | ✅ Pass |
+
+**Note:** Logout failure simulation is outside the scope of manual testing. Inline error handling has not been manually verified.
