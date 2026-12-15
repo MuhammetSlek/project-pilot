@@ -6,6 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Auth from './pages/Auth';
 import CreateProject from './pages/CreateProject';
 import MyProjects from './pages/MyProjects';
+import NotFound from './pages/NotFound';
 import ProjectDetails from './pages/ProjectDetails';
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
               <Route path="/" element={<MyProjects />} />
               <Route path="/projects/new" element={<CreateProject />} />
               <Route path="/projects/:id" element={<ProjectDetails />} />
+              <Route path="*" element={<NotFound />} />
             </Route>
             {/* Public authentication route */}
             <Route path="/auth" element={<Auth />} />
