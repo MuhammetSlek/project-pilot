@@ -63,12 +63,15 @@ const projects = await response.json();
 ```json
 {
   "_id": "6750f1c2a9b4c3d4e5f60700",
+  "email": "you@example.com",
   "username": "muhammed",
+  "name": "Muhammed Slek",
   "createdAt": "2026-12-10T09:00:00.000Z"
 }
 ```
 
-Accounts have a `username` only. No email address is collected or stored.
+`email` and `password` are required. `name` and `username` are optional profile fields; when an
+account has not set them they may be omitted from the response.
 
 ### Project
 
@@ -111,27 +114,39 @@ Public endpoints. `POST /auth/register` creates an account and `POST /auth/login
 return a JWT in the body and also set the same token as an `HttpOnly` cookie. `GET /auth/me` returns
 the current user, and `POST /auth/logout` clears the cookie.
 
-Accounts use a **username**, not an email address. Usernames are stored in lowercase, are 3 to 30
-characters long, and may contain letters, numbers, dots, underscores and hyphens. Registration also
-requires `confirmPassword`. Login compares the username in lowercase, so `Muhammed` and `muhammed`
-are the same account.
+Accounts use **email and password** to register and log in; emails are stored in lowercase. Optional
+profile fields are `username` and `name`. Usernames are stored in lowercase, are 3 to 30 characters
+long, and may contain letters, numbers, dots, underscores and hyphens. `confirmPassword` is optional:
+clients that send it get a field-specific mismatch error, while existing clients that send only
+`email` and `password` keep working. Login compares the email in lowercase, so `You@Example.com` and
+`you@example.com` are the same account.
 
 #### `POST /api/auth/register`
 
 ```json
 {
-  "username": "muhammed",
+  "email": "you@example.com",
   "password": "at-least-8-chars",
+  "name": "Muhammed Slek",
+  "username": "muhammed",
   "confirmPassword": "at-least-8-chars"
 }
 ```
+
+Only `email` and `password` are required; `name`, `username` and `confirmPassword` are optional.
 
 **Response `201`:**
 
 ```json
 {
   "token": "eyJhbGciOi...",
-  "user": { "_id": "...", "username": "muhammed", "createdAt": "2026-12-10T09:00:00.000Z" }
+  "user": {
+    "_id": "...",
+    "email": "you@example.com",
+    "name": "Muhammed Slek",
+    "username": "muhammed",
+    "createdAt": "2026-12-10T09:00:00.000Z"
+  }
 }
 ```
 
@@ -143,9 +158,11 @@ Validation errors include `field`, so the frontend can show the message next to 
 
 | Status | `field` | When |
 | --- | --- | --- |
-| `400` | `username` | Missing, or not 3 to 30 valid characters |
+| `400` | `email` | Missing or invalid email address |
 | `400` | `password` | Password shorter than 8 characters |
-| `400` | `confirmPassword` | Missing (`"Please confirm your password"`) or different from `password` (`"Passwords do not match"`) |
+| `400` | `confirmPassword` | Sent empty (`"Please confirm your password"`) or different from `password` (`"Passwords do not match"`) |
+| `400` | `username` | Sent, but not 3 to 30 valid characters |
+| `409` | `email` | Email already registered (`"An account with this email already exists"`) |
 | `409` | `username` | Username already taken (`"This username is already taken"`) |
 
 The mismatch message belongs directly under the password confirmation field in the form.
@@ -153,21 +170,22 @@ The mismatch message belongs directly under the password confirmation field in t
 #### `POST /api/auth/login`
 
 ```json
-{ "username": "muhammed", "password": "at-least-8-chars" }
+{ "email": "you@example.com", "password": "at-least-8-chars" }
 ```
 
 **Response `200`:** `{ "token": "...", "user": { ... } }`.
 
 | Status | When |
 | --- | --- |
-| `400` | `"Username and password are required"` |
-| `401` | `"Invalid username or password"` |
+| `400` | `"Email and password are required"` |
+| `401` | `"Invalid email or password"` |
 
 #### `GET /api/auth/me`
 
 Requires a valid token, sent either as `Authorization: Bearer <token>` or through the `token` cookie.
 
-**Response `200`:** `{ "user": { "_id", "username", "createdAt" } }`
+**Response `200`:** `{ "user": { "_id", "email", "username", "name", "createdAt" } }` (optional fields
+may be omitted when not set).
 
 | Status | When |
 | --- | --- |
@@ -493,7 +511,7 @@ message such as "Cannot reach the server."
 | `401` | Not authenticated | Clear the token, redirect to login |
 | `403` | Forbidden | Show "not allowed" |
 | `404` | Not found | Show "not found" or go back |
-| `409` | Conflict | Username already taken |
+| `409` | Conflict | Email already registered, or username already taken |
 | `500` | Server error | Generic message; check backend logs |
 | `502` | Upstream (Groq) failed | Let the user continue manually |
 
@@ -531,7 +549,7 @@ Save the collection to the repo later so everyone uses the same requests.
 
 ## 10. What is not built yet
 
-- Frontend updates for username accounts and the password confirmation field (owner: Christine).
+- Any optional frontend enhancements for `name`, `username` or `confirmPassword` (owner: Christine).
 - Pagination, search and filtering.
 - Automated tests.
 

@@ -118,11 +118,10 @@ The backend side is live: `POST /api/auth/register`, `POST /api/auth/login`, `PO
 - Public endpoints: `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/health`.
 - Projects belong to their owner; another user's project returns `404`, not `403`.
 - The backend owns token creation and verification; the frontend never invents or edits claims.
-- Accounts use a `username` only; no email address is collected or stored. `POST /api/auth/register`
-  requires `confirmPassword` and returns `{ error, field }` when a field is invalid, so the frontend
-  can show `"Passwords do not match"` directly under the confirmation field.
-- Still frontend work: the Auth page and Navbar need to use `username` and `confirmPassword`
-  instead of `email`. The API contract is in `api-usage.md`.
+- Accounts keep **email-based login** unchanged. `name` and `username` are optional profile fields,
+  and `confirmPassword` is optional on register; validation errors return `{ error, field }` so the
+  frontend can show `"Passwords do not match"` directly under the confirmation field when it sends
+  one. The API contract is in `api-usage.md`.
 
 ---
 

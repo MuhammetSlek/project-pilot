@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/userModel');
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,30}$/;
 const USERNAME_MESSAGE =
   'Username must be 3 to 30 characters using only letters, numbers, dots, underscores or hyphens';
@@ -14,7 +15,9 @@ const signToken = (user) =>
 
 const publicUser = (user) => ({
   _id: user._id,
+  email: user.email,
   username: user.username,
+  name: user.name,
   createdAt: user.createdAt,
 });
 
@@ -52,16 +55,14 @@ const sendSession = (res, status, user) => {
 // POST /api/auth/register
 const register = async (req, res, next) => {
   try {
-    const username = String(req.body.username || '').trim().toLowerCase();
+    const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
-    const confirmPassword = String(req.body.confirmPassword || '');
+    const username = String(req.body.username || '').trim().toLowerCase();
+    const name = String(req.body.name || '').trim();
+    const confirmPassword = req.body.confirmPassword;
 
-    if (!username) {
-      return res.status(400).json({ error: 'Username is required', field: 'username' });
-    }
-
-    if (!USERNAME_PATTERN.test(username)) {
-      return res.status(400).json({ error: USERNAME_MESSAGE, field: 'username' });
+    if (!EMAIL_PATTERN.test(email)) {
+      return res.status(400).json({ error: 'A valid email is required', field: 'email' });
     }
 
     if (password.length < 8) {
@@ -71,37 +72,64 @@ const register = async (req, res, next) => {
       });
     }
 
-    if (!confirmPassword) {
-      return res.status(400).json({
-        error: 'Please confirm your password',
-        field: 'confirmPassword',
-      });
+    // Optional confirmation: existing clients that only send email and
+    // password keep working, while clients that send it get a clear error.
+    if (confirmPassword !== undefined && confirmPassword !== null) {
+      if (String(confirmPassword) === '') {
+        return res.status(400).json({
+          error: 'Please confirm your password',
+          field: 'confirmPassword',
+        });
+      }
+
+      if (String(confirmPassword) !== password) {
+        return res.status(400).json({
+          error: 'Passwords do not match',
+          field: 'confirmPassword',
+        });
+      }
     }
 
-    if (confirmPassword !== password) {
-      return res.status(400).json({
-        error: 'Passwords do not match',
-        field: 'confirmPassword',
-      });
+    if (username && !USERNAME_PATTERN.test(username)) {
+      return res.status(400).json({ error: USERNAME_MESSAGE, field: 'username' });
     }
 
-    const existing = await User.findOne({ username });
+    const existing = await User.findOne({ email });
     if (existing) {
       return res.status(409).json({
-        error: 'This username is already taken',
-        field: 'username',
+        error: 'An account with this email already exists',
+        field: 'email',
       });
     }
 
-    const user = await User.create({ username, password });
+    if (username) {
+      const usernameTaken = await User.findOne({ username });
+      if (usernameTaken) {
+        return res.status(409).json({
+          error: 'This username is already taken',
+          field: 'username',
+        });
+      }
+    }
+
+    const user = await User.create({
+      email,
+      password,
+      ...(username ? { username } : {}),
+      ...(name ? { name } : {}),
+    });
 
     return sendSession(res, 201, user);
   } catch (error) {
     // Unique index race condition.
     if (error.code === 11000) {
+      const field = error.keyPattern?.username ? 'username' : 'email';
       return res.status(409).json({
-        error: 'This username is already taken',
-        field: 'username',
+        error:
+          field === 'username'
+            ? 'This username is already taken'
+            : 'An account with this email already exists',
+        field,
       });
     }
     next(error);
@@ -111,23 +139,23 @@ const register = async (req, res, next) => {
 // POST /api/auth/login
 const login = async (req, res, next) => {
   try {
-    const username = String(req.body.username || '').trim().toLowerCase();
+    const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
 
-    if (!username || !password) {
-      return res.status(400).json({ error: 'Username and password are required' });
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    const user = await User.findOne({ username }).select('+password');
+    const user = await User.findOne({ email }).select('+password');
 
     if (!user) {
-      return res.status(401).json({ error: 'Invalid username or password' });
+      return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     const matches = await user.comparePassword(password);
 
     if (!matches) {
-      return res.status(401).json({ error: 'Invalid username or password' });
+      return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     return sendSession(res, 200, user);

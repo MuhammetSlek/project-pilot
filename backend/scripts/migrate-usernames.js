@@ -1,19 +1,12 @@
-// One-off migration: replace email accounts with username accounts.
-// - Deletes the empty throwaway accounts created while testing auth.
-// - Derives a username from the email local part for every real account.
-// - Keeps _id so projects and existing sessions stay valid.
-// - Removes the email field and the old unique email index.
+// One-off migration: backfill usernames for existing email accounts.
+// - Keeps email addresses, password hashes and _id values untouched.
+// - Email-based login continues to work with or without this migration.
+// - Adds a unique, sparse username index so optional usernames stay unique.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const mongoose = require('mongoose');
 
-const TEST_EMAILS = [
-  'cookie-test-1797176075@example.com',
-  'cookie-check-1797176112@example.com',
-  'cookie-demo@example.com',
-  'pr2-check-1797328952@example.com',
-];
-
 const MAX_LENGTH = 30;
+const USERNAME_PATTERN = /^[a-z0-9._-]{3,30}$/;
 
 const baseFromEmail = (email) => {
   const localPart = String(email).split('@')[0];
@@ -52,64 +45,59 @@ const uniqueUsername = (base, used) => {
 async function migrate() {
   await mongoose.connect(process.env.MONGO_URI);
   const users = mongoose.connection.collection('users');
-  const projects = mongoose.connection.collection('projects');
 
-  // Remove the empty test accounts so they are not migrated.
-  for (const email of TEST_EMAILS) {
-    const user = await users.findOne({ email });
-    if (!user) continue;
-
-    const projectCount = await projects.countDocuments({ user: user._id });
-    if (projectCount > 0) {
-      console.warn(`Skipped ${email}: account still has ${projectCount} project(s)`);
-      continue;
-    }
-
-    await users.deleteOne({ _id: user._id });
-    console.log(`Deleted test account ${email}`);
-  }
-
-  // A leftover unique email index treats every missing email as null, so it
-  // must be dropped before the email field is removed from more than one user.
-  const indexes = await users.indexes().catch(() => []);
-  const emailIndex = indexes.find((index) => index.key && index.key.email === 1);
-  if (emailIndex) {
-    await users.dropIndex(emailIndex.name);
-    console.log(`Dropped index ${emailIndex.name}`);
-  }
-
-  const existing = await users.find({ username: { $type: 'string' } }).toArray();
-  const used = new Set(existing.map((user) => user.username));
+  const withUsername = await users.find({ username: { $type: 'string', $ne: '' } }).toArray();
+  const used = new Set(withUsername.map((user) => user.username));
 
   const legacy = await users
-    .find({ email: { $type: 'string' }, $or: [{ username: { $exists: false } }, { username: '' }] })
+    .find({
+      email: { $type: 'string' },
+      $or: [
+        { username: { $exists: false } },
+        { username: null },
+        { username: '' },
+      ],
+    })
     .sort({ createdAt: 1 })
     .toArray();
 
   for (const user of legacy) {
-    const username = uniqueUsername(baseFromEmail(user.email), used);
-    await users.updateOne(
-      { _id: user._id },
-      { $set: { username }, $unset: { email: '' } },
-    );
-    console.log(`Migrated ${user.email} -> ${username} (${user._id})`);
+    const base = baseFromEmail(user.email);
+    const username = USERNAME_PATTERN.test(base)
+      ? uniqueUsername(base, used)
+      : uniqueUsername('user', used);
+
+    // Only add username; email, password and _id stay exactly as they are.
+    await users.updateOne({ _id: user._id }, { $set: { username } });
+    console.log(`Added username ${username} for ${user.email} (${user._id})`);
   }
 
-  // Accounts that already have a username should not keep an email either.
-  const leftovers = await users.updateMany(
-    { email: { $exists: true } },
-    { $unset: { email: '' } },
+  const indexes = await users.indexes().catch(() => []);
+  const usernameIndex = indexes.find(
+    (index) => index.key && index.key.username === 1 && Object.keys(index.key).length === 1,
   );
-  if (leftovers.modifiedCount > 0) {
-    console.log(`Removed leftover email fields from ${leftovers.modifiedCount} account(s)`);
+
+  if (
+    usernameIndex &&
+    (usernameIndex.unique !== true ||
+      usernameIndex.sparse !== true ||
+      usernameIndex.name !== 'username_1')
+  ) {
+    await users.dropIndex(usernameIndex.name);
+    console.log(`Replaced index ${usernameIndex.name}`);
   }
 
-  await users.createIndex({ username: 1 }, { unique: true, name: 'username_1' });
-  console.log('Ensured unique index username_1');
+  await users.createIndex(
+    { username: 1 },
+    { unique: true, sparse: true, name: 'username_1' },
+  );
+  console.log('Ensured unique, sparse index username_1');
 
-  const remaining = await users.find({}, { projection: { username: 1, email: 1 } }).toArray();
-  const withEmail = remaining.filter((user) => user.email !== undefined).length;
-  console.log(`Done. ${remaining.length} account(s), ${withEmail} still have an email field.`);
+  const total = await users.countDocuments();
+  const withEmail = await users.countDocuments({ email: { $type: 'string' } });
+  console.log(
+    `Done. ${total} account(s); ${withEmail} have an email; ${legacy.length} username(s) added.`,
+  );
 }
 
 migrate()
