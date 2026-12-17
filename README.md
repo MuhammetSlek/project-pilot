@@ -218,8 +218,8 @@ Accounts register and log in with email and password. Optional profile fields ar
 | `GET` | `/health` | Health check |
 | `GET` | `/projects` | List all projects |
 | `POST` | `/projects` | Create a project with optional tasks |
-| `GET` | `/projects/:id` | Get one project with its tasks |
-| `PATCH` | `/projects/:id` | Rename a project or change its description |
+| `GET` | `/projects/:id` | Get one project with its tasks (accepts `_id` or `slug`) |
+| `PATCH` | `/projects/:id` | Rename a project or change its description (regenerates the slug; old slugs keep working) |
 | `DELETE` | `/projects/:id` | Delete a project and its tasks |
 | `POST` | `/projects/:id/tasks` | Add a task to a project |
 | `PATCH` | `/projects/:id/tasks/:taskId` | Rename a task or toggle it complete |
@@ -232,6 +232,7 @@ Example response for a project:
 {
   "_id": "6750f1c2a9b4c3d4e5f60718",
   "name": "My portfolio website",
+  "slug": "my-portfolio-website",
   "description": "Build a personal portfolio website.",
   "tasks": [
     { "_id": "6750f1c2a9b4c3d4e5f60719", "name": "Define the project scope", "completed": true }
@@ -241,6 +242,22 @@ Example response for a project:
   "updatedAt": "2026-12-10T09:00:00.000Z"
 }
 ```
+
+Project URLs use a readable `slug` derived from the project name (for example `my-portfolio-website`)
+instead of the MongoDB id. Slugs are unique per user, get a `-2` suffix on a clash, and are regenerated
+when a project is renamed. The old slug is kept in `slugHistory` and still resolves, so shared links
+do not break. The slug `new` is reserved for the frontend create route, and 24-character hex slugs are
+avoided because they look like MongoDB ids; both get a numeric suffix. Existing projects need the
+one-time backfill before starting the updated server:
+
+```bash
+cd backend
+node scripts/backfill-project-slugs.js
+```
+
+The backfill also repairs existing reserved or hex-shaped slugs and keeps the old value in
+`slugHistory`. Any project endpoint accepts either the `_id` or the `slug` in the last URL segment, so
+old URLs keep working while the frontend switches to slugs.
 
 ## AI Task Generation
 
