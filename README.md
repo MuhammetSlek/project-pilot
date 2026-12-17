@@ -219,7 +219,7 @@ Accounts register and log in with email and password. Optional profile fields ar
 | `GET` | `/projects` | List all projects |
 | `POST` | `/projects` | Create a project with optional tasks |
 | `GET` | `/projects/:id` | Get one project with its tasks (accepts `_id` or `slug`) |
-| `PATCH` | `/projects/:id` | Rename a project or change its description (regenerates the slug) |
+| `PATCH` | `/projects/:id` | Rename a project or change its description (regenerates the slug; old slugs keep working) |
 | `DELETE` | `/projects/:id` | Delete a project and its tasks |
 | `POST` | `/projects/:id/tasks` | Add a task to a project |
 | `PATCH` | `/projects/:id/tasks/:taskId` | Rename a task or toggle it complete |
@@ -245,8 +245,8 @@ Example response for a project:
 
 Project URLs use a readable `slug` derived from the project name (for example `my-portfolio-website`)
 instead of the MongoDB id. Slugs are unique per user, get a `-2` suffix on a clash, and are regenerated
-when a project is renamed. Existing projects need the one-time backfill before starting the updated
-server:
+when a project is renamed. The old slug is kept in `slugHistory` and still resolves, so shared links
+do not break. Existing projects need the one-time backfill before starting the updated server:
 
 ```bash
 cd backend

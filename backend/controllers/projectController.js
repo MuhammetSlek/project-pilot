@@ -5,12 +5,14 @@ const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i;
 
 const isObjectId = (value) => OBJECT_ID_PATTERN.test(String(value || ''));
 
-// Project routes accept either the MongoDB _id or the project slug.
+// Project routes accept either the MongoDB _id or the project slug. Previous
+// slugs keep resolving after a rename so old links do not break.
 const findUserProject = (idOrSlug, userId) => {
   const value = String(idOrSlug || '');
+  const slug = value.toLowerCase();
   const query = isObjectId(value)
     ? { _id: value, user: userId }
-    : { slug: value.toLowerCase(), user: userId };
+    : { user: userId, $or: [{ slug }, { slugHistory: slug }] };
 
   return Project.findOne(query);
 };
@@ -86,8 +88,21 @@ const updateProject = async (req, res, next) => {
         return res.status(400).json({ error: 'Project name cannot be empty' });
       }
       if (name !== project.name) {
+        const oldSlug = project.slug;
+        const newSlug = await uniqueProjectSlug(req.user._id, name, project._id);
+
         project.name = name;
-        project.slug = await uniqueProjectSlug(req.user._id, name, project._id);
+        if (newSlug !== oldSlug) {
+          if (oldSlug) {
+            project.slugHistory = [
+              ...new Set([
+                ...(project.slugHistory || []).filter((slug) => slug !== newSlug),
+                oldSlug,
+              ]),
+            ];
+          }
+          project.slug = newSlug;
+        }
       }
     }
     if (typeof req.body.description === 'string') {

@@ -33,6 +33,11 @@ const projectSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    // Old slugs stay resolvable after a rename, so shared links keep working.
+    slugHistory: {
+      type: [String],
+      default: [],
+    },
     description: {
       type: String,
       default: '',

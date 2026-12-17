@@ -10,8 +10,15 @@ const uniqueProjectSlug = async (userId, name, excludeId = null) => {
     filter._id = { $ne: excludeId };
   }
 
-  const projects = await Project.find(filter).select('slug').lean();
-  const taken = new Set(projects.map((project) => project.slug));
+  const projects = await Project.find(filter).select('slug slugHistory').lean();
+  const taken = new Set();
+
+  // Reserve both current and previous slugs so an old shared link can never
+  // start pointing at a different project.
+  for (const project of projects) {
+    if (project.slug) taken.add(project.slug);
+    for (const oldSlug of project.slugHistory || []) taken.add(oldSlug);
+  }
 
   let candidate = base;
   let suffix = 2;

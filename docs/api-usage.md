@@ -81,6 +81,7 @@ account has not set them they may be omitted from the response.
   "user": "6750f1c2a9b4c3d4e5f60700",
   "name": "My portfolio website",
   "slug": "my-portfolio-website",
+  "slugHistory": [],
   "description": "Build a personal portfolio website.",
   "tasks": [
     {
@@ -114,8 +115,11 @@ Rules:
   hyphen. Leading and trailing hyphens are removed, maximum 60 characters.
 - If the user already has a project with that slug, `-2`, `-3`, ... is appended.
 - Slugs are unique per user, not globally, so two users can both own `my-portfolio-website`.
-- Renaming a project regenerates its slug.
-- Every project endpoint accepts either the `_id` or the `slug` in place of `:id`, for example
+- Renaming a project regenerates its slug. Previous slugs are kept in `slugHistory` and still
+  resolve, so old links keep working. Old slugs are reserved so they cannot be reused by another
+  project.
+- Every project endpoint accepts either the `_id`, the current `slug` or a previous slug in place of
+  `:id`, for example
   `GET /api/projects/my-portfolio-website` or `GET /api/projects/6750f1c2a9b4c3d4e5f60718`.
 
 ### Progress
@@ -337,6 +341,7 @@ the project `_id` or `slug`.
 ```
 
 **Response `200`:** the updated project, including its regenerated `slug` when the name changed.
+The previous slug is added to `slugHistory` and continues to resolve.
 
 **Errors:** `400` blank name, `404` not found.
 
