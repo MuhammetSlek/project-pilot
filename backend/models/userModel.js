@@ -10,6 +10,18 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    username: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      minlength: 3,
+      maxlength: 30,
+      match: /^[a-z0-9._-]+$/,
+    },
+    name: {
+      type: String,
+      trim: true,
+    },
     password: {
       type: String,
       required: true,
@@ -20,6 +32,9 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// Usernames are optional, so the unique index ignores documents without one.
+userSchema.index({ username: 1 }, { unique: true, sparse: true });
 
 // Hash the password before saving, but only when it actually changed.
 userSchema.pre('save', async function () {

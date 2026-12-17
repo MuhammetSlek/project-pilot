@@ -44,7 +44,8 @@ const projects = await response.json();
 - **Format:** JSON in, JSON out. Send `Content-Type: application/json`.
 - **IDs:** strings in `_id` (MongoDB ObjectId). An extra `id` field may also appear — ignore it.
 - **Dates:** ISO 8601 strings, e.g. `"2026-12-10T09:00:00.000Z"`. Use `date-fns` to format.
-- **Errors:** always `{ "error": "message" }`.
+- **Errors:** always `{ "error": "message" }`. Field validation errors also include `"field"`,
+  naming the input the message belongs to (for example `"confirmPassword"`).
 - **Extra fields:** `__v`, `id` and future additions may appear. The frontend must ignore fields it
   does not use.
 - **Auth:** public endpoints are `/auth/register`, `/auth/login`, `/auth/logout` and `/health`. Every
@@ -56,6 +57,21 @@ const projects = await response.json();
 ---
 
 ## 3. Data shapes
+
+### User
+
+```json
+{
+  "_id": "6750f1c2a9b4c3d4e5f60700",
+  "email": "you@example.com",
+  "username": "muhammed",
+  "name": "Muhammed Slek",
+  "createdAt": "2026-12-10T09:00:00.000Z"
+}
+```
+
+`email` and `password` are required. `name` and `username` are optional profile fields; when an
+account has not set them they may be omitted from the response.
 
 ### Project
 
@@ -120,40 +136,78 @@ Public endpoints. `POST /auth/register` creates an account and `POST /auth/login
 return a JWT in the body and also set the same token as an `HttpOnly` cookie. `GET /auth/me` returns
 the current user, and `POST /auth/logout` clears the cookie.
 
+Accounts use **email and password** to register and log in; emails are stored in lowercase. Optional
+profile fields are `username` and `name`. Usernames are stored in lowercase, are 3 to 30 characters
+long, and may contain letters, numbers, dots, underscores and hyphens. `confirmPassword` is optional:
+clients that send it get a field-specific mismatch error, while existing clients that send only
+`email` and `password` keep working. Login compares the email in lowercase, so `You@Example.com` and
+`you@example.com` are the same account.
+
 #### `POST /api/auth/register`
 
 ```json
-{ "email": "you@example.com", "password": "at-least-8-chars" }
+{
+  "email": "you@example.com",
+  "password": "at-least-8-chars",
+  "name": "Muhammed Slek",
+  "username": "muhammed",
+  "confirmPassword": "at-least-8-chars"
+}
 ```
+
+Only `email` and `password` are required; `name`, `username` and `confirmPassword` are optional.
 
 **Response `201`:**
 
 ```json
 {
   "token": "eyJhbGciOi...",
-  "user": { "_id": "...", "email": "you@example.com", "createdAt": "2026-12-10T09:00:00.000Z" }
+  "user": {
+    "_id": "...",
+    "email": "you@example.com",
+    "name": "Muhammed Slek",
+    "username": "muhammed",
+    "createdAt": "2026-12-10T09:00:00.000Z"
+  }
 }
 ```
 
-| Status | When |
-| --- | --- |
-| `400` | Invalid email, or password shorter than 8 characters |
-| `409` | Email already registered |
+Validation errors include `field`, so the frontend can show the message next to the right input:
+
+```json
+{ "error": "Passwords do not match", "field": "confirmPassword" }
+```
+
+| Status | `field` | When |
+| --- | --- | --- |
+| `400` | `email` | Missing or invalid email address |
+| `400` | `password` | Password shorter than 8 characters |
+| `400` | `confirmPassword` | Sent empty (`"Please confirm your password"`) or different from `password` (`"Passwords do not match"`) |
+| `400` | `username` | Sent, but not 3 to 30 valid characters |
+| `409` | `email` | Email already registered (`"An account with this email already exists"`) |
+| `409` | `username` | Username already taken (`"This username is already taken"`) |
+
+The mismatch message belongs directly under the password confirmation field in the form.
 
 #### `POST /api/auth/login`
 
-Same request body. **Response `200`:** `{ "token": "...", "user": { ... } }`.
+```json
+{ "email": "you@example.com", "password": "at-least-8-chars" }
+```
+
+**Response `200`:** `{ "token": "...", "user": { ... } }`.
 
 | Status | When |
 | --- | --- |
-| `400` | Email or password missing |
-| `401` | Invalid email or password |
+| `400` | `"Email and password are required"` |
+| `401` | `"Invalid email or password"` |
 
 #### `GET /api/auth/me`
 
 Requires a valid token, sent either as `Authorization: Bearer <token>` or through the `token` cookie.
 
-**Response `200`:** `{ "user": { "_id", "email", "createdAt" } }`
+**Response `200`:** `{ "user": { "_id", "email", "username", "name", "createdAt" } }` (optional fields
+may be omitted when not set).
 
 | Status | When |
 | --- | --- |
@@ -485,7 +539,7 @@ message such as "Cannot reach the server."
 | `401` | Not authenticated | Clear the token, redirect to login |
 | `403` | Forbidden | Show "not allowed" |
 | `404` | Not found | Show "not found" or go back |
-| `409` | Conflict | Email already registered |
+| `409` | Conflict | Email already registered, or username already taken |
 | `500` | Server error | Generic message; check backend logs |
 | `502` | Upstream (Groq) failed | Let the user continue manually |
 
@@ -523,7 +577,7 @@ Save the collection to the repo later so everyone uses the same requests.
 
 ## 10. What is not built yet
 
-- Frontend login/register wiring, token storage and protected routes.
+- Any optional frontend enhancements for `name`, `username` or `confirmPassword` (owner: Christine).
 - Pagination, search and filtering.
 - Automated tests.
 
