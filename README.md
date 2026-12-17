@@ -246,15 +246,18 @@ Example response for a project:
 Project URLs use a readable `slug` derived from the project name (for example `my-portfolio-website`)
 instead of the MongoDB id. Slugs are unique per user, get a `-2` suffix on a clash, and are regenerated
 when a project is renamed. The old slug is kept in `slugHistory` and still resolves, so shared links
-do not break. Existing projects need the one-time backfill before starting the updated server:
+do not break. The slug `new` is reserved for the frontend create route, and 24-character hex slugs are
+avoided because they look like MongoDB ids; both get a numeric suffix. Existing projects need the
+one-time backfill before starting the updated server:
 
 ```bash
 cd backend
 node scripts/backfill-project-slugs.js
 ```
 
-Any project endpoint accepts either the `_id` or the `slug` in the last URL segment, so the old URLs
-keep working while the frontend switches to slugs.
+The backfill also repairs existing reserved or hex-shaped slugs and keeps the old value in
+`slugHistory`. Any project endpoint accepts either the `_id` or the `slug` in the last URL segment, so
+old URLs keep working while the frontend switches to slugs.
 
 ## AI Task Generation
 

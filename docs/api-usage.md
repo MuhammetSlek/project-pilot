@@ -118,9 +118,15 @@ Rules:
 - Renaming a project regenerates its slug. Previous slugs are kept in `slugHistory` and still
   resolve, so old links keep working. Old slugs are reserved so they cannot be reused by another
   project.
+- `new` is reserved because the frontend uses `/projects/new` for project creation, and a
+  24-character hex slug is avoided because it would look like a MongoDB `_id`. Such names get a
+  numeric suffix (for example `new-2`).
 - Every project endpoint accepts either the `_id`, the current `slug` or a previous slug in place of
   `:id`, for example
   `GET /api/projects/my-portfolio-website` or `GET /api/projects/6750f1c2a9b4c3d4e5f60718`.
+
+> The current frontend still links with `_id`. Switching links and navigation to `project.slug` is
+> optional frontend work; the API accepts both, so it can be adopted incrementally.
 
 ### Progress
 

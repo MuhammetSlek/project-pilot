@@ -7,14 +7,18 @@ const isObjectId = (value) => OBJECT_ID_PATTERN.test(String(value || ''));
 
 // Project routes accept either the MongoDB _id or the project slug. Previous
 // slugs keep resolving after a rename so old links do not break.
-const findUserProject = (idOrSlug, userId) => {
+const findUserProject = async (idOrSlug, userId) => {
   const value = String(idOrSlug || '');
   const slug = value.toLowerCase();
-  const query = isObjectId(value)
-    ? { _id: value, user: userId }
-    : { user: userId, $or: [{ slug }, { slugHistory: slug }] };
 
-  return Project.findOne(query);
+  // Prefer a real id, then fall back to slug/history so a legacy hex-shaped
+  // slug is still reachable.
+  if (isObjectId(value)) {
+    const byId = await Project.findOne({ _id: value, user: userId });
+    if (byId) return byId;
+  }
+
+  return Project.findOne({ user: userId, $or: [{ slug }, { slugHistory: slug }] });
 };
 
 // GET /api/projects
